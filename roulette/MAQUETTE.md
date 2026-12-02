@@ -15,7 +15,7 @@ mesuré tes pièces).
  │ [PIR]  (fenêtre sur le bord avant)    [LDR]  │   LDR = photorésistance, coin éloigné de l'anneau
  │                                                │
  │   ┌─────────────────┐      ◯  roue            │
- │   │  ÉCRAN 3,2"     │     (anneau 24 DEL      │
+ │   │  ÉCRAN 2,8"     │     (anneau 24 DEL      │
  │   │  (découpe)      │      sous un disque     │
  │   └─────────────────┘      diffuseur)         │
  │                                                │
