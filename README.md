@@ -66,7 +66,7 @@ de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie s
 | DC / RS | D9 | 18 | Données / commande |
 | SDI (MOSI) | D11 | 38 | Données SPI vers l'écran |
 | SCK | D13 | 48 | Horloge SPI. La DEL intégrée de la carte (aussi sur D13) va clignoter : c'est normal. |
-| LED | D6 | 9 | Rétroéclairage, variable en PWM (voir les précautions ci-dessous). |
+| LED | D6 | 9 | Rétroéclairage, variable en PWM selon la lumière ambiante (`PIN_TFT_BL = pin("D6")` dans `config.py`). Voir les précautions ci-dessous. |
 | SDO (MISO) | D12 | 47 | Sert au test de présence de l'écran (lecture de l'identifiant). |
 | T_CLK, T_CS, T_DIN, T_DO, T_IRQ | – | – | Tactile (XPT2046) : **non branché** |
 | SD_CS, SD_MOSI, SD_MISO, SD_SCK | – | – | Lecteur de carte SD : **non branché** |
@@ -118,8 +118,9 @@ de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie s
   - la logique est en **3,3 V seulement**, comme l'ESP32 ;
   - sur les modules rouges ILI9341, `VCC` passe par un régulateur 3,3 V. Si l'écran est faible ou instable,
     on peut le mettre sur 5 V, mais seulement si le cavalier **J1 est ouvert** (J1 contourne le régulateur) ;
-  - la broche `LED` commande normalement le rétroéclairage par un transistor, donc le PWM sur D6 est sûr.
-    Si le module n'a **pas** de transistor, brancher `LED` sur 3V3 et mettre `PIN_TFT_BL = None` dans `config.py`.
+  - la broche `LED` commande normalement le rétroéclairage par un transistor, donc le PWM sur D6 est sûr
+    (réglage actuel : `PIN_TFT_BL = pin("D6")` dans `config.py`). Si le module n'a **pas** de transistor,
+    brancher `LED` sur 3V3 et mettre `PIN_TFT_BL = None` dans `config.py` (écran toujours allumé, sans variation).
 - **PIR** : alimenté en 5 V, mais sa sortie est à environ 3,3 V : compatible avec l'ESP32. Il faut ~30 s de
   préchauffage après le démarrage. Les deux potentiomètres au dos règlent la sensibilité et la durée de maintien.
 - **Photorésistance** : l'alimenter en **3V3, jamais en 5 V** (sa sortie doit rester sous 3,3 V).

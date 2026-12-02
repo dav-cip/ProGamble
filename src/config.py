@@ -31,10 +31,7 @@ PIN_TFT_MISO = pin("D12")   # pin SDO / MISO (sert au test de presence)
 PIN_TFT_CS = pin("D10")
 PIN_TFT_DC = pin("D9")
 PIN_TFT_RST = pin("D8")
-# Retro-eclairage : None = la pin LED de l'ecran est branchee sur 3V3 (toujours allume).
-# Pour le varier en PWM : brancher LED sur D6 (seulement si le module a un transistor
-# de retro-eclairage) et mettre pin("D6").
-PIN_TFT_BL = None
+PIN_TFT_BL = pin("D6")
 
 # Boutons (un cote sur la broche, l'autre cote sur GND)
 PIN_BTN_PREV = pin("D2")
