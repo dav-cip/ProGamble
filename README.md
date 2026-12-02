@@ -1,243 +1,234 @@
-# ProGamble
+# ProGamble – ESP32 ROULETTE (jeu à points)
 
-A pocket casino that plays **European roulette with virtual points** (no real money). It runs on an
-**Arduino Nano ESP32** programmed in MicroPython.
+Casino de poche qui joue à la **roulette européenne avec des points virtuels** (aucun argent réel). Il fonctionne
+sur une **Arduino Nano ESP32** programmée en MicroPython.
+Cours 420-314 – Épreuve finale « Système embarqué interactif », automne 2026.
 
-## Project goal
+## But du projet
 
-ProGamble is an interactive European roulette game:
+Une roulette européenne interactive :
 
-- the device **wakes up when someone approaches** (PIR sensor),
-- it **adjusts its screen brightness, LED brightness and sound volume to the room's light** (photoresistor),
-- it **goes to sleep** when nobody is around.
+- l'appareil **se réveille quand une personne approche** (capteur PIR) ;
+- il **adapte la luminosité de l'écran, l'intensité de l'anneau de DEL et le volume du buzzer à la lumière de la
+  pièce** (photorésistance) ;
+- il **se met en veille** quand personne n'est là.
 
-The player places bets with **4 push buttons**. The wheel spins on the **TFT screen**, the **LED ring** and the
-**buzzer**, and a **status LED** shows the device state.
+Le joueur mise avec **4 boutons**. La roue tourne sur l'**écran TFT**, l'**anneau de DEL** et le **buzzer**, et une
+**DEL d'état** indique l'état de l'appareil.
 
-## Team
+## Membres
 
-- First Last (A): *to fill in*
-- First Last (B): *to fill in*
+- Davide Cipolla
+- German Viter
 
-GitHub repository: *to fill in*
+Dépôt GitHub : https://github.com/dav-cip/ProGamble
 
-## Hardware
+## Matériel
 
-| Qty | Component | Role |
+| Qté | Composant | Rôle |
 |---|---|---|
-| 1 | Arduino Nano ESP32 (ABX00083, ESP32-S3) | Main board |
-| 1 | 2.8" SPI TFT display, ILI9341, 240×320 ([listing](https://www.aliexpress.com/item/32847628219.html)) | **New component**: game screen |
-| 1 | WS2812B addressable RGB LED ring ([listing](https://www.aliexpress.com/item/1005005898995061.html)) | **New component**: wheel animation |
-| 1 | Keyestudio photoresistor module (S, +, −) | **Analog** sensor: room light |
-| 1 | Keyestudio PIR motion sensor (PYE-IR, S, +, −) | **Digital** sensor: presence |
-| 1 | Passive buzzer | **PWM** output: sounds |
-| 1 | Keyestudio LED module | **Digital** on/off output: status |
-| 4 | 2-pin push buttons | Local controls (PREV, NEXT, SELECT, SPIN) |
-| 1 | 330 Ω resistor | Protects the ring's data line (DIN) |
-| 1 | ~470 µF electrolytic capacitor (≥ 10 V) | Absorbs the ring's power spikes |
-| – | Breadboard and jumper wires | Solderless build |
+| 1 | Arduino Nano ESP32 (ABX00083, ESP32-S3) | Carte principale |
+| 1 | Écran TFT SPI 2,8" ILI9341, 240×320 ([fiche](https://www.aliexpress.com/item/32847628219.html)) | **Composant nouveau** : écran de jeu |
+| 1 | Anneau de DEL WS2812B, 24 DEL ([fiche](https://www.aliexpress.com/item/1005005898995061.html)) | **Composant nouveau** : animation de la roue |
+| 1 | Photorésistance (module Keyestudio : S, +, −) | Capteur **analogique** : lumière ambiante |
+| 1 | Capteur PIR (module Keyestudio PYE-IR : S, +, −) | Capteur **numérique** : présence |
+| 1 | Buzzer passif | Sortie **PWM** : sons |
+| 1 | DEL d'état (module Keyestudio) | Sortie **numérique** marche/arrêt |
+| 4 | Boutons poussoirs à 2 broches | Interaction locale (PREV, NEXT, SELECT, SPIN) |
+| 1 | Résistance 330 Ω | Protège la ligne de données (DIN) de l'anneau |
+| 1 | Condensateur électrolytique ~470 µF (≥ 10 V) | Absorbe les pointes de courant de l'anneau |
+| – | Breadboard et fils de cavalier | Montage sans soudure |
+| – | Boîtier / structure (voir `docs/MAQUETTE.md`) | Maquette esthétique |
 
-> **Check your parts.** The AliExpress listings could not be checked automatically. This README assumes:
-> - The display is the common red **2.8" ILI9341 SPI** module with 14 pins (VCC … T_IRQ) and an SD card
->   header. Check the chip name printed on the listing. If it is an **ST7789**, the wiring stays the same but
->   the driver changes.
-> - The ring is a **WS2812B** (or a compatible SK6812 RGB). Count its LEDs (8, 12, 16 or 24) and set that
->   number in the code. It also affects the power budget below.
+Les deux capteurs, les deux sorties (PWM : buzzer et rétroéclairage ; numérique : DEL d'état) et les deux composants
+nouveaux sont visibles ou vérifiables pendant la démonstration.
 
-## Wiring diagram
+## Schéma de câblage
 
-![ProGamble wiring diagram](docs/wiring.png)
+![Schéma de câblage ProGamble](docs/wiring.png)
 
-The editable source is [`docs/wiring.drawio`](docs/wiring.drawio). Open it with drawio-desktop:
+La source modifiable est [`docs/wiring.drawio`](docs/wiring.drawio) (à ouvrir avec diagrams.net / drawio-desktop).
 
-```sh
-drawio docs/wiring.drawio
-```
+## Branchements (Nano ESP32)
 
-To export the picture again after editing:
+Les noms D2, A0… sont ceux **imprimés sur la carte**. En MicroPython on utilise le **numéro GPIO**, indiqué à côté
+de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie sur la
+[fiche de brochage officielle](https://docs.arduino.cc/hardware/nano-esp32/).
 
-```sh
-drawio -x -f png -s 2 -b 10 -o docs/wiring.png docs/wiring.drawio
-```
+### Écran TFT 2,8" (SPI matériel)
 
-## Wiring (Nano ESP32)
-
-D2, A0 and the other pin names are the labels **printed on the board**. In MicroPython you use the
-**GPIO number**, which is listed next to each pin name. Check every pin against the official
-[Nano ESP32 pinout](https://docs.arduino.cc/hardware/nano-esp32/).
-
-### 2.8" TFT display (hardware SPI)
-
-| Display pin | Board pin | GPIO | Note |
+| Broche de l'écran | Broche de la carte | GPIO | Remarque |
 |---|---|---|---|
-| VCC | 3V3 | – | The module has its own regulator. See "Power and precautions". |
+| VCC | 3V3 | – | Le module a son propre régulateur (voir « Alimentation et précautions »). |
 | GND | GND | – | |
-| CS | D10 | 21 | Chip select |
+| CS | D10 | 21 | Sélection de l'écran |
 | RESET | D8 | 17 | |
-| DC / RS | D9 | 18 | Data / command |
-| SDI (MOSI) | D11 | 38 | SPI data to the screen |
-| SCK | D13 | 48 | SPI clock. The board's built-in LED (also on D13) will flicker. That is normal. |
-| LED | D6 | 9 | Backlight, dimmed with PWM. See the warning below. |
-| SDO (MISO) | D12 | 47 | Optional. Only needed to read the screen ID (screen detection). |
-| T_CLK, T_CS, T_DIN, T_DO, T_IRQ | – | – | Touch (XPT2046): **not connected** |
-| SD_CS, SD_MOSI, SD_MISO, SD_SCK | – | – | SD card header: **not connected** |
+| DC / RS | D9 | 18 | Données / commande |
+| SDI (MOSI) | D11 | 38 | Données SPI vers l'écran |
+| SCK | D13 | 48 | Horloge SPI. La DEL intégrée de la carte (aussi sur D13) va clignoter : c'est normal. |
+| LED | D6 | 9 | Rétroéclairage, variable en PWM selon la lumière ambiante (`PIN_TFT_BL = pin("D6")` dans `config.py`). Voir les précautions ci-dessous. |
+| SDO (MISO) | D12 | 47 | Sert au test de présence de l'écran (lecture de l'identifiant). |
+| T_CLK, T_CS, T_DIN, T_DO, T_IRQ | – | – | Tactile (XPT2046) : **non branché** |
+| SD_CS, SD_MOSI, SD_MISO, SD_SCK | – | – | Lecteur de carte SD : **non branché** |
 
-### WS2812B LED ring
+### Anneau WS2812B (24 DEL)
 
-| Ring pin | Connects to | Note |
+| Broche de l'anneau | Branchement | Remarque |
 |---|---|---|
-| DIN | D7 (GPIO 10) **through the 330 Ω resistor** | Put the resistor close to the ring. |
-| 5V / VCC | 5 V rail (VBUS) | |
-| GND | GND rail | |
-| DOUT | – | Not connected. It only chains a second ring. |
-| **470 µF capacitor** | between the ring's 5V and GND | The **stripe (−) goes to GND**. Place it right at the ring. |
+| DIN (DI) | D7 (GPIO 10) **via la résistance de 330 Ω** | Placer la résistance près de l'anneau. |
+| 5V | Rail 5 V (VBUS) | |
+| GND | Rail GND | |
+| DOUT (DO) | – | Non branché et isolé (sert seulement à chaîner un deuxième anneau). |
+| **Condensateur 470 µF** | entre le 5V et le GND de l'anneau | La **bande (−) va au GND**. Le placer tout près de l'anneau. |
 
-### Sensors, buzzer, status LED and buttons
+### Capteurs, buzzer, DEL d'état et boutons
 
-| Component | Module pin | Board pin | GPIO |
+| Composant | Broche du module | Broche de la carte | GPIO |
 |---|---|---|---|
-| Photoresistor | S / + / − | A0 / 3V3 / GND | 1 (ADC) |
-| PIR sensor | S / + / − | A1 / VBUS (5 V) / GND | 2 |
-| Status LED | S / + / − | A2 / 3V3 / GND | 3 |
-| Passive buzzer | S (+) / − | A3 / GND | 4 (PWM) |
-| Button PREV | pin 1 / pin 2 | D2 / GND | 5 |
-| Button NEXT | pin 1 / pin 2 | D3 / GND | 6 |
-| Button SELECT | pin 1 / pin 2 | D4 / GND | 7 |
-| Button SPIN | pin 1 / pin 2 | D5 / GND | 8 |
+| Photorésistance | S / + / − | A0 / 3V3 / GND | 1 (ADC) |
+| Capteur PIR | S / + / − | A1 / VBUS (5 V) / GND | 2 |
+| DEL d'état | S / + / − | A2 / 3V3 / GND | 3 |
+| Buzzer passif | S (+) / − | A3 / GND | 4 (PWM) |
+| Bouton PREV | côté 1 / côté 2 | D2 / GND | 5 |
+| Bouton NEXT | côté 1 / côté 2 | D3 / GND | 6 |
+| Bouton SELECT | côté 1 / côté 2 | D4 / GND | 7 |
+| Bouton SPIN | côté 1 / côté 2 | D5 / GND | 8 |
 
-- **Buttons:** each button connects to its pin on one side and to GND on the other. The code turns on the
-  ESP32's **internal pull-ups** (`Pin.PULL_UP`), so a pressed button reads `0` and no external resistor is
-  needed. The "+/−" marks on a plain 2-pin push button don't matter.
-- **Status LED:** some Keyestudio LED modules leave the `+` pin unused. Wiring it to 3V3 is harmless either way.
-- **Buzzer:** if yours is a 3-pin buzzer module, wire its `+` to 3V3.
-- **All GNDs are connected together** through the GND rail of the breadboard.
+- **Boutons** : chaque bouton relie sa broche au GND. Le code active la résistance de tirage interne
+  (`Pin.PULL_UP`) : un bouton enfoncé lit `0`, aucune résistance externe n'est nécessaire.
+- **DEL d'état** : sur certains modules Keyestudio la broche `+` n'est pas utilisée ; la brancher au 3V3 est sans danger.
+- **Buzzer** : s'il s'agit d'un module à 3 broches, relier son `+` au 3V3.
+- **Tous les GND** sont reliés ensemble par le rail GND de la breadboard.
+- Toutes les entrées analogiques (A0–A3) sont sur l'**ADC1**.
 
-### Pin summary (MicroPython `config.py`)
+## Alimentation et précautions
 
-```python
-# Arduino Nano ESP32: printed label -> ESP32-S3 GPIO
-PIN_TFT_SCK    = 48  # D13
-PIN_TFT_MOSI   = 38  # D11
-PIN_TFT_MISO   = 47  # D12 (optional)
-PIN_TFT_CS     = 21  # D10
-PIN_TFT_DC     = 18  # D9
-PIN_TFT_RST    = 17  # D8
-PIN_TFT_BL     = 9   # D6 (PWM backlight), None if LED is wired to 3V3
+- **Source** : USB-C, depuis un ordinateur ou une batterie externe 5 V. La broche `VBUS` fournit ce 5 V quand la
+  carte est alimentée par l'USB. **Mesurer environ 5 V entre VBUS et GND avant de brancher l'anneau.**
+- **Courant de l'anneau** : une DEL WS2812B tire environ 60 mA en blanc plein. Au pire cas (24 DEL toutes en blanc à
+  pleine intensité) : 24 × 60 mA ≈ **1,44 A**, ce qui dépasse ce qu'un port USB d'ordinateur fournit (~500 mA).
+  Le code limite donc l'anneau avec `RING_MAX_LEVEL = 0.25` (dans `config.py`) :
+  24 × 60 mA × 0,25 ≈ **360 mA** au maximum. En pratique le courant est plus bas, car `main.py` multiplie aussi
+  par un facteur de 0,3 à 1,0 selon la lumière ambiante, et la plupart des animations n'allument que 1 à 4 DEL.
+  Le condensateur de 470 µF absorbe les pointes de courant ; il ne réduit pas le courant moyen.
+- **Données de l'anneau** : l'ESP32 envoie des données en 3,3 V à un anneau alimenté en 5 V. Cela fonctionne
+  normalement avec un fil **court** et la résistance de 330 Ω. Si l'anneau scintille ou affiche des couleurs au
+  hasard, raccourcir le fil ou ajouter un adaptateur de niveau (74AHCT125).
+- **Écran** :
+  - la logique est en **3,3 V seulement**, comme l'ESP32 ;
+  - sur les modules rouges ILI9341, `VCC` passe par un régulateur 3,3 V. Si l'écran est faible ou instable,
+    on peut le mettre sur 5 V, mais seulement si le cavalier **J1 est ouvert** (J1 contourne le régulateur) ;
+  - la broche `LED` commande normalement le rétroéclairage par un transistor, donc le PWM sur D6 est sûr
+    (réglage actuel : `PIN_TFT_BL = pin("D6")` dans `config.py`). Si le module n'a **pas** de transistor,
+    brancher `LED` sur 3V3 et mettre `PIN_TFT_BL = None` dans `config.py` (écran toujours allumé, sans variation).
+- **PIR** : alimenté en 5 V, mais sa sortie est à environ 3,3 V : compatible avec l'ESP32. Il faut ~30 s de
+  préchauffage après le démarrage. Les deux potentiomètres au dos règlent la sensibilité et la durée de maintien.
+- **Photorésistance** : l'alimenter en **3V3, jamais en 5 V** (sa sortie doit rester sous 3,3 V).
+- **Aucun signal à 5 V ne doit jamais entrer sur une broche de la carte.**
 
-PIN_RING       = 10  # D7 -> 330 Ω -> ring DIN
-PIN_BTN_PREV   = 5   # D2
-PIN_BTN_NEXT   = 6   # D3
-PIN_BTN_SELECT = 7   # D4
-PIN_BTN_SPIN   = 8   # D5
+## Installation et exécution
 
-PIN_LIGHT      = 1   # A0 photoresistor (ADC1)
-PIN_PIR        = 2   # A1 PIR
-PIN_STATUS_LED = 3   # A2
-PIN_BUZZER     = 4   # A3 (PWM)
+1. Installer MicroPython sur la carte (Arduino Nano ESP32).
+2. Avec **Pymakr**, envoyer sur la carte, **à la racine**, les fichiers du jeu :
+   `main.py, boot.py, config.py, roulette.py, ili9341.py, display.py, buttons.py, sensors.py, leds.py, sound.py, errors.py`
+   (ces fichiers sont dans le dossier `src/` du dépôt). Les fichiers `calibrate.py` et `tft_diag.py` (dossier `tools/`)
+   sont des outils facultatifs : on ne les envoie sur la carte que pour les lancer à la main. Les dossiers `tests/` et
+   `docs/` restent sur le PC.
+3. Redémarrer la carte : `main.py` se lance seul, sans intervention.
+4. **Calibration de la lumière** : lancer `calibrate.py`, couvrir puis éclairer le capteur, noter les valeurs et les
+   copier dans `LIGHT_RAW_DARK` / `LIGHT_RAW_BRIGHT` de `config.py`.
+
+Écran à l'envers ou couleurs inversées : changer `TFT_MADCTL` dans `config.py` (voir le commentaire).
+
+## Utilisation
+
+- **PREV / NEXT** : changer l'option sélectionnée (jeton ou mise). Maintenir = défilement rapide.
+- **SELECT** : alterne entre la rangée JETON (10 / 25 / 50 / 100) et la rangée MISE (rouge, noir, vert, numéros 0 à 36).
+- **SPIN** : lance la roue. **Maintenir SPIN 1,5 s** : nouvelle partie (500 points).
+
+Règles (roulette européenne, 37 cases) :
+
+| Mise | Gain |
+|---|---|
+| Rouge ou noir | ×2 |
+| Un numéro, ou vert (0) | ×36 |
+
+- Quand le 0 sort, les mises rouge et noir perdent.
+- La mise est retirée du solde au lancement de la roue.
+- Une mise supérieure au solde est refusée.
+
+## États du système
+
+`BOOT → BET ⇄ SPIN → RESULT → BET`, plus :
+
+| État | Quand |
+|---|---|
+| `SLEEP` | Aucune présence ni appui de bouton pendant 60 s |
+| `GAMEOVER` | Solde inférieur à 10 points |
+| `ERROR` | Mode sûr après une panne |
+
+| Sortie | Comportement |
+|---|---|
+| Écran | Se tamise en veille ; sa luminosité suit la lumière ambiante |
+| Anneau et buzzer | Changent selon l'état et le résultat ; intensité et volume suivent la lumière ambiante |
+| DEL d'état | S'allume 3 s après un gain |
+
+## Gestion des erreurs
+
+| Situation | Détection | Réaction |
+|---|---|---|
+| Photorésistance débranchée ou en court-circuit | Lecture ≤ 50 ou ≥ 65400 pendant 3 s | `!LIGHT` dans le bandeau, luminosité de secours de 70 %, retour automatique quand la lecture redevient valide |
+| PIR bloqué à 1 | Signal haut pendant 10 min sans appui de bouton | `!PIR`, le PIR est ignoré (les boutons réveillent quand même l'appareil), se corrige quand le signal retombe |
+| Écran absent ou qui plante | Lecture de l'identifiant ILI9341 (fil MISO requis), ou exception | Mode ERREUR : anneau rouge, DEL et bips ; nouvelle tentative toutes les 5 s ou en appuyant sur SPIN |
+| Erreur imprévue pendant un tour | `try/except` dans la boucle principale | Mise remboursée, retour en mode sûr, aucun plantage |
+| Mise supérieure au solde | `can_afford()` | Message « NOT ENOUGH POINTS » et bip |
+| Plus de points | `is_broke()` | « GAME OVER » ; maintenir SPIN pour recommencer |
+
+Tout est **non bloquant** : le programme utilise `ticks_ms()` / `ticks_diff()` et aucune attente bloquante.
+
+## Fonctions principales
+
+- `main.py` : classe `App`, machine à états, `step()` (un tour de boucle) et `safe_step()` (tour protégé contre les erreurs).
+- `roulette.py` : `Game` (mise, gains, historique) et `color_of()`. Aucun matériel : testable sur PC.
+- `sensors.py` : `LightSensor` (moyenne de lectures, filtre exponentiel, calibration en %) et `PresenceSensor`
+  (préchauffage, détection de blocage).
+- `buttons.py` : anti-rebond, appui long et répétition automatique.
+- `leds.py` : `Ring` (animations par modes) et `StatusLed`. `sound.py` : `Buzzer` (mélodies en PWM).
+- `display.py` / `ili9341.py` : interface de jeu et pilote de l'écran.
+- `errors.py` : gestion des pannes (`FaultManager`).
+- `config.py` : toute la configuration (broches, réglages, durées) au même endroit.
+
+## Tests sur PC (facultatif)
+
+Depuis la racine du dépôt :
+
+```sh
+python3 tests/test_roulette.py
+python3 tests/test_smoke.py
 ```
 
-Every analog input is on **ADC1** (A0–A3), so it keeps working when Wi-Fi is on.
+Ils simulent le jeu avec un faux matériel (`tests/mocks/`) et vérifient les gains, les états, les pannes et la
+reprise. Ils ne remplacent pas le test sur le montage réel.
 
-## Power and precautions
+## Limites connues
 
-- **Power source:** USB-C, from a computer or a 5 V power bank of at least 1 A. The `VBUS` pin gives that 5 V
-  when the board runs on USB. **Measure about 5 V between VBUS and GND with a multimeter before you plug in
-  the ring.**
-- **LED ring current:** a WS2812B LED can draw up to ~60 mA at full white, so 16 LEDs ≈ 1 A and
-  24 LEDs ≈ 1.4 A. That is more than a computer USB port supplies. The code **caps the ring brightness
-  around 35 %** (about 350 mA for 16 LEDs). The 470 µF capacitor goes right at the ring, between 5V and GND,
-  with the stripe (−) on GND.
-- **Ring data level:** the ESP32 sends 3.3 V data to a ring powered at 5 V. This normally works with a
-  **short** data wire and the 330 Ω resistor. If the ring flickers or shows random colours, shorten the wire
-  or add a level shifter (74AHCT125).
-- **Display:**
-  - The logic is **3.3 V only**, which matches the ESP32.
-  - On the red ILI9341 modules, `VCC` goes through an onboard 3.3 V regulator. Most ESP32 builds power it from
-    3V3. If the screen is dim or unstable, move `VCC` to 5 V, but only if the **J1 jumper is open**. J1
-    bypasses the regulator.
-  - The `LED` pin usually drives the backlight through a transistor, so PWM from D6 is safe. If your module
-    has **no** transistor there, connect `LED` to 3V3 and set `PIN_TFT_BL = None`.
-- **PIR:**
-  - Powered from 5 V, but its output is about 3.3 V, so it is safe for the ESP32. **Measure S before
-    connecting it.**
-  - It needs about 30 s to warm up after power-on.
-  - The two potentiometers on the back set the sensitivity and the hold time.
-- **Photoresistor:** power it from **3V3, never 5 V**. Its output must stay under 3.3 V.
-- **No 5 V signal must ever reach a GPIO pin.**
+- Un fil de signal de la photorésistance **débranché** (entrée flottante) n'est pas toujours détectable ; un
+  court-circuit l'est.
+- Un PIR débranché lit 0 : il est vu comme « personne ». Les boutons réveillent quand même l'appareil.
+- Le test de présence de l'écran demande le fil MISO (D12) ; sans lui, mettre `TFT_CHECK_ID = False` dans `config.py`.
+- Le tactile et le lecteur de carte SD de l'écran ne sont pas utilisés.
+- La police 8x8 n'a pas d'accents : les messages à l'écran sont en anglais, en ASCII.
 
-## Installation and running
+## Utilisation de l'IA
 
-1. Flash MicroPython for the Arduino Nano ESP32 onto the board.
-2. Copy the project's `.py` files to the board's root, for example with `mpremote cp *.py :`.
-3. Reset the board. `main.py` starts by itself.
-4. **Light calibration:** run the calibration script, then cover the sensor and shine a light on it. Copy the
-   dark and bright readings into `config.py`.
+*À compléter : brouillon à faire approuver par l'équipe avant d'être ajouté.*
 
-If the screen is upside down or the colours are swapped, change the display's MADCTL (rotation) value in
-`config.py`.
+## Sources externes
 
-## How to play
-
-- **PREV / NEXT:** change the selected option (chip or bet). Hold the button to scroll fast.
-- **SELECT:** switch between the CHIP row (10 / 25 / 50 / 100) and the BET row (red, black, green, numbers 0–36).
-- **SPIN:** spin the wheel. **Hold SPIN for 1.5 s** to start a new game (500 points).
-
-Rules (European roulette, 37 pockets):
-
-| Bet | Payout |
-|---|---|
-| Red or black | ×2 |
-| A single number, or green (0) | ×36 |
-
-- When 0 comes up, red and black bets lose.
-- The bet is taken from the balance when the wheel is spun.
-- A bet larger than the balance is refused.
-
-## System states
-
-`BOOT → BET ⇄ SPIN → RESULT → BET`, plus:
-
-| State | When |
-|---|---|
-| `SLEEP` | No presence and no button press for 60 s |
-| `GAMEOVER` | Balance under 10 points |
-| `ERROR` | Safe mode after a fault |
-
-| Output | Behaviour |
-|---|---|
-| Screen | Dims during SLEEP |
-| Ring and buzzer | Change with the state and the result |
-| Status LED | Lights up for 3 s after a win |
-
-## Error handling
-
-| Situation | Detection | Reaction |
-|---|---|---|
-| Photoresistor shorted or unplugged | Reading stuck at the minimum or maximum for 3 s | `!LIGHT` on screen, fallback brightness of 70 %, recovers on its own |
-| PIR stuck high | Signal high for 10 min with no button press | `!PIR` on screen, PIR ignored (the buttons still wake the device) |
-| Screen missing or crashed | ILI9341 ID read (needs MISO) or an exception | ERROR mode with a red ring, LED and beeps, retried every 5 s or on SPIN |
-| Unexpected error during a spin | `try/except` in the main loop | Bet refunded, back to a safe state, no crash |
-| Bet larger than the balance | Balance check | "NOT ENOUGH POINTS" message and a beep |
-| Out of points | Balance < 10 | "GAME OVER". Hold SPIN to restart. |
-
-Everything is **non-blocking**, using `time.ticks_ms()` and `time.ticks_diff()`.
-
-## Known limitations
-
-- An **unplugged** photoresistor signal wire leaves the input floating and can't always be detected. A short
-  circuit can.
-- An unplugged PIR reads 0, so it looks like "nobody is here". The buttons still wake the device.
-- Screen detection needs the MISO wire (D12). Without it, turn the ID check off in `config.py`.
-- The touch panel and SD card slot of the display are not used.
-
-## AI usage
-
-Tool: Claude (Anthropic). It was used to write this README, to draw the wiring diagram (`docs/wiring.drawio`)
-and to check the pin choices. *(Team: list what you changed and verified yourselves.)*
-
-## External sources
-
-- [Arduino Nano ESP32 documentation and pinout](https://docs.arduino.cc/hardware/nano-esp32/)
-- ILI9341 controller datasheet: the standard init sequence (also used by Adafruit_ILI9341)
-- [2.8" ILI9341 SPI module (LCDwiki)](https://www.lcdwiki.com/2.8inch_SPI_Module_ILI9341_SKU:MSP2807)
-- WS2812B datasheet (Worldsemi) and the MicroPython `neopixel` module
+- [Documentation et brochage de l'Arduino Nano ESP32](https://docs.arduino.cc/hardware/nano-esp32/)
+- Séquence d'initialisation de l'ILI9341 : suite de commandes classique de la fiche technique du contrôleur
+  (reprise dans de nombreuses bibliothèques, dont Adafruit_ILI9341).
+- Lecture de l'identifiant de l'écran avec la commande `0xD9` : méthode utilisée par Adafruit et TFT_eSPI.
+- [Module SPI 2,8" ILI9341 (LCDwiki)](https://www.lcdwiki.com/2.8inch_SPI_Module_ILI9341_SKU:MSP2807)
+- Police 8x8 : module `framebuf` de MicroPython.
+- Fiche technique du WS2812B (Worldsemi) et module MicroPython `neopixel`.
