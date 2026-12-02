@@ -15,7 +15,7 @@ mesuré tes pièces).
  │ [PIR]  (fenêtre sur le bord avant)    [LDR]  │   LDR = photorésistance, coin éloigné de l'anneau
  │                                                │
  │   ┌─────────────────┐      ◯  roue            │
- │   │  ÉCRAN 3,2"     │     (anneau 16 DEL      │
+ │   │  ÉCRAN 3,2"     │     (anneau 24 DEL      │
  │   │  (découpe)      │      sous un disque     │
  │   └─────────────────┘      diffuseur)         │
  │                                                │
@@ -29,7 +29,7 @@ mesuré tes pièces).
    cloison qui bloque leur lumière. Sinon l'anneau change la « lumière ambiante » mesurée et la luminosité oscille.
 2. **PIR** : sa fenêtre doit regarder vers l'extérieur (côté joueur), sans cloison devant la lentille.
 3. **Anneau** : placer un disque diffuseur (papier calque, plastique dépoli ou papier blanc) à 1–2 cm au-dessus
-   pour que les 16 DEL forment un cercle lumineux continu. Rien de métallique près des fils de l'anneau.
+   pour que les 24 DEL forment un cercle lumineux continu. Rien de métallique près des fils de l'anneau.
 4. **Écran** : découpe légèrement plus petite que la carte pour que le cadre le retienne ; fixer l'écran par l'arrière
    (colle chaude, entretoises ou languettes). Ne pas appuyer sur la vitre.
 5. **Boutons** : 4 boutons en rangée, étiquetés PREV / NEXT / SELECT / SPIN, assez espacés pour les doigts.
