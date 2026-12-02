@@ -98,7 +98,7 @@ class App:
         elif state == BET:
             self.ring.set_mode(leds.READY, now)
             self.led.off()
-            self._apply_environment(now)
+            self._apply_environment()
             if self.full_redraw:
                 s.draw_all(g, self.active_row, self.light.percent, self._pir_text(),
                            self.faults.label())
@@ -165,7 +165,7 @@ class App:
         self.faults.update(FAULT_LIGHT, self.light.fault)
         self.faults.update(FAULT_PIR, self.pir.stuck)
 
-    def _apply_environment(self, now):
+    def _apply_environment(self):
         """La lumiere ambiante regle l'ecran (PWM), l'anneau et le volume du buzzer."""
         if self.light.fault or self.light.percent is None:
             pct = config.LIGHT_FALLBACK_PCT           # capteur en panne : valeur de secours
