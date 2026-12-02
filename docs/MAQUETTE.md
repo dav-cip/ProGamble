@@ -15,7 +15,7 @@ mesuré tes pièces).
  │ [PIR]  (fenêtre sur le bord avant)    [LDR]  │   LDR = photorésistance, coin éloigné de l'anneau
  │                                                │
  │   ┌─────────────────┐      ◯  roue            │
- │   │  ÉCRAN 3,2"     │     (anneau 16 DEL      │
+ │   │  ÉCRAN 2,8"     │     (anneau 24 DEL      │
  │   │  (découpe)      │      sous un disque     │
  │   └─────────────────┘      diffuseur)         │
  │                                                │
@@ -29,7 +29,7 @@ mesuré tes pièces).
    cloison qui bloque leur lumière. Sinon l'anneau change la « lumière ambiante » mesurée et la luminosité oscille.
 2. **PIR** : sa fenêtre doit regarder vers l'extérieur (côté joueur), sans cloison devant la lentille.
 3. **Anneau** : placer un disque diffuseur (papier calque, plastique dépoli ou papier blanc) à 1–2 cm au-dessus
-   pour que les 16 DEL forment un cercle lumineux continu. Rien de métallique près des fils de l'anneau.
+   pour que les 24 DEL forment un cercle lumineux continu. Rien de métallique près des fils de l'anneau.
 4. **Écran** : découpe légèrement plus petite que la carte pour que le cadre le retienne ; fixer l'écran par l'arrière
    (colle chaude, entretoises ou languettes). Ne pas appuyer sur la vitre.
 5. **Boutons** : 4 boutons en rangée, étiquetés PREV / NEXT / SELECT / SPIN, assez espacés pour les doigts.
@@ -44,12 +44,12 @@ Carton-mousse (foam board), contreplaqué mince, carton rigide, ou impression 3D
 Demander au prof ce qui est disponible. Le carton-mousse est le plus rapide et donne un bon résultat peint ou recouvert.
 
 ## Plan de travail (réaliste)
-| Étape | Quand |
+| # | Étape |
 |---|---|
-| Mesurer toutes les pièces (écran, anneau, carte, boutons, capteurs) et dessiner le plan sur papier | Cette semaine |
-| Faire marcher le montage sur breadboard (livrable 2) | Semaine du 30 novembre |
-| Construire la boîte pendant les tests d'intégration (livrable 3) | Semaine du 7 décembre |
-| Installer l'électronique, nettoyer les fils, filmer la vidéo de secours | 8–10 décembre |
+| 1 | Mesurer toutes les pièces (écran, anneau, carte, boutons, capteurs) et dessiner le plan sur papier |
+| 2 | Faire marcher le montage sur breadboard (livrable 2) |
+| 3 | Construire la boîte pendant les tests d'intégration (livrable 3) |
+| 4 | Installer l'électronique, nettoyer les fils, filmer la vidéo de secours |
 
 Ne pas attendre la dernière semaine pour la boîte : une personne peut la construire pendant que l'autre finit le code.
 

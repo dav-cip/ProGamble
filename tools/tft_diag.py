@@ -1,5 +1,5 @@
 """
-tft_diag.py - Diagnostic de l'ecran (a lancer a la main depuis Thonny, comme calibrate.py).
+tft_diag.py - Diagnostic de l'ecran (a lancer a la main depuis Pymakr, comme calibrate.py).
 
 Il repond a deux questions :
   1. L'ecran repond-il quand on lui demande son identifiant ? (fil SDO/MISO -> D12)

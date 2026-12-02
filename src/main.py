@@ -98,7 +98,7 @@ class App:
         elif state == BET:
             self.ring.set_mode(leds.READY, now)
             self.led.off()
-            self._apply_environment(now)
+            self._apply_environment()
             if self.full_redraw:
                 s.draw_all(g, self.active_row, self.light.percent, self._pir_text(),
                            self.faults.label())
@@ -114,7 +114,7 @@ class App:
             self.next_tick = now
             self.ring.set_mode(leds.SPIN, now)
             self.led.blink(120)
-            s.draw_points(g.balance)
+            s.draw_points(g.balance)      
             s.draw_status("SPINNING...", "spin")
         elif state == RESULT:
             won, net = g.finish_spin(self.result)
@@ -165,7 +165,7 @@ class App:
         self.faults.update(FAULT_LIGHT, self.light.fault)
         self.faults.update(FAULT_PIR, self.pir.stuck)
 
-    def _apply_environment(self, now):
+    def _apply_environment(self):
         """La lumiere ambiante regle l'ecran (PWM), l'anneau et le volume du buzzer."""
         if self.light.fault or self.light.percent is None:
             pct = config.LIGHT_FALLBACK_PCT           # capteur en panne : valeur de secours
@@ -181,7 +181,7 @@ class App:
         if ticks_diff(now, self.next_env) < 0:
             return
         self.next_env = ticks_add(now, config.ENV_UPDATE_MS)
-        self._apply_environment(now)
+        self._apply_environment()
         if self.state == BET and self.screen:
             self.screen.draw_env(None if self.light.fault else self.light.percent, self._pir_text())
             label = self.faults.label()
@@ -204,6 +204,13 @@ class App:
             self.enter(BET, now)                         # redessine l'ecran de jeu
             if self.game.is_broke():
                 self.enter(GAMEOVER, now)                # on s'etait endormi en GAME OVER
+
+    def _new_game(self, now):
+        """Nouvelle partie : points remis a 500, ecran redessine, retour a la mise."""
+        self.game.reset()
+        self.full_redraw = True
+        self.enter(BET, now)
+        self.screen.draw_status("NEW GAME", "info")
 
     def _do_bet(self, now):
         g, s = self.game, self.screen
@@ -231,10 +238,7 @@ class App:
                 s.draw_status("NOT ENOUGH POINTS", "warn")      # mise > solde : refusee
                 self.buzzer.play(sound.ERROR)
             elif name == "spin" and ev == "long":
-                g.reset()                                        # reinitialisation locale
-                self.full_redraw = True
-                self.enter(BET, now)
-                s.draw_status("NEW GAME", "info")
+                self._new_game(now)                              # reinitialisation locale
                 self.buzzer.play(sound.BOOT)
                 return
         if ticks_diff(now, self.last_activity) >= config.SLEEP_TIMEOUT_MS:
@@ -272,10 +276,7 @@ class App:
     def _do_gameover(self, now):
         for name, ev in self.events:
             if name == "spin" and ev == "long":
-                self.game.reset()
-                self.full_redraw = True
-                self.enter(BET, now)
-                self.screen.draw_status("NEW GAME", "info")
+                self._new_game(now)
                 return
         if ticks_diff(now, self.last_activity) >= config.SLEEP_TIMEOUT_MS:
             self.enter(SLEEP, now)                       # personne : veille, comme en BET

@@ -80,7 +80,6 @@ class ILI9341:
         if not self.check_id:
             return
         self.id = self.read_id()
-        print("TFT id:", self.id)
         if self.id == b"\xff\xff\xff":
             # Ligne MISO jamais tiree a 0 : fil SDO absent/mal branche, ou ecran debranche
             raise OSError("Aucune reponse sur MISO (fil SDO -> D12 ?) - lancer tft_diag.py")

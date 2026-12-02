@@ -1,7 +1,7 @@
 """
 calibrate.py - Outil de calibration du capteur de lumiere (a lancer a la main).
 
-1. Envoie ce fichier sur l'ESP32 et lance-le (Run) depuis Thonny.
+1. Envoie ce fichier sur l'ESP32 et lance-le (Run) depuis Pymakr.
 2. Pendant 20 s, il affiche la lecture brute (0-65535) chaque demi-seconde.
 3. Couvre le capteur avec la main (NOIR) puis eclaire-le avec une lampe (CLAIR).
 4. Note les valeurs mini / maxi affichees a la fin et copie-les dans config.py :
