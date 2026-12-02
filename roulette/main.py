@@ -205,6 +205,13 @@ class App:
             if self.game.is_broke():
                 self.enter(GAMEOVER, now)                # on s'etait endormi en GAME OVER
 
+    def _new_game(self, now):
+        """Nouvelle partie : points remis a 500, ecran redessine, retour a la mise."""
+        self.game.reset()
+        self.full_redraw = True
+        self.enter(BET, now)
+        self.screen.draw_status("NEW GAME", "info")
+
     def _do_bet(self, now):
         g, s = self.game, self.screen
         for name, ev in self.events:
@@ -231,10 +238,7 @@ class App:
                 s.draw_status("NOT ENOUGH POINTS", "warn")      # mise > solde : refusee
                 self.buzzer.play(sound.ERROR)
             elif name == "spin" and ev == "long":
-                g.reset()                                        # reinitialisation locale
-                self.full_redraw = True
-                self.enter(BET, now)
-                s.draw_status("NEW GAME", "info")
+                self._new_game(now)                              # reinitialisation locale
                 self.buzzer.play(sound.BOOT)
                 return
         if ticks_diff(now, self.last_activity) >= config.SLEEP_TIMEOUT_MS:
@@ -272,10 +276,7 @@ class App:
     def _do_gameover(self, now):
         for name, ev in self.events:
             if name == "spin" and ev == "long":
-                self.game.reset()
-                self.full_redraw = True
-                self.enter(BET, now)
-                self.screen.draw_status("NEW GAME", "info")
+                self._new_game(now)
                 return
         if ticks_diff(now, self.last_activity) >= config.SLEEP_TIMEOUT_MS:
             self.enter(SLEEP, now)                       # personne : veille, comme en BET
