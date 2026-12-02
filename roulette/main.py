@@ -181,7 +181,7 @@ class App:
         if ticks_diff(now, self.next_env) < 0:
             return
         self.next_env = ticks_add(now, config.ENV_UPDATE_MS)
-        self._apply_environment(now)
+        self._apply_environment()
         if self.state == BET and self.screen:
             self.screen.draw_env(None if self.light.fault else self.light.percent, self._pir_text())
             label = self.faults.label()
