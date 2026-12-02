@@ -6,7 +6,7 @@ Lancer :  python3 tests/test_smoke.py
 import sys, os, time
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, os.path.join(HERE, "mocks"))
-sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
 # ----- fausse horloge MicroPython -----
 CLOCK = [1000]

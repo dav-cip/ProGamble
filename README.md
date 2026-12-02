@@ -38,7 +38,7 @@ Dépôt GitHub : https://github.com/dav-cip/ProGamble
 | 1 | Résistance 330 Ω | Protège la ligne de données (DIN) de l'anneau |
 | 1 | Condensateur électrolytique ~470 µF (≥ 10 V) | Absorbe les pointes de courant de l'anneau |
 | – | Breadboard et fils de cavalier | Montage sans soudure |
-| – | Boîtier / structure (voir `roulette/MAQUETTE.md`) | Maquette esthétique |
+| – | Boîtier / structure (voir `docs/MAQUETTE.md`) | Maquette esthétique |
 
 Les deux capteurs, les deux sorties (PWM : buzzer et rétroéclairage ; numérique : DEL d'état) et les deux composants
 nouveaux sont visibles ou vérifiables pendant la démonstration.
@@ -129,9 +129,10 @@ de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie s
 
 1. Installer MicroPython sur la carte (Arduino Nano ESP32).
 2. Avec **Pymakr**, envoyer sur la carte, **à la racine**, les fichiers du jeu :
-   `main.py, config.py, roulette.py, ili9341.py, display.py, buttons.py, sensors.py, leds.py, sound.py, errors.py`
-   (ces fichiers sont dans le dossier `roulette/` du dépôt). Les fichiers `calibrate.py` et `tft_diag.py` sont des
-   outils facultatifs lancés à la main ; le dossier `tests/` reste sur le PC.
+   `main.py, boot.py, config.py, roulette.py, ili9341.py, display.py, buttons.py, sensors.py, leds.py, sound.py, errors.py`
+   (ces fichiers sont dans le dossier `src/` du dépôt). Les fichiers `calibrate.py` et `tft_diag.py` (dossier `tools/`)
+   sont des outils facultatifs : on ne les envoie sur la carte que pour les lancer à la main. Les dossiers `tests/` et
+   `docs/` restent sur le PC.
 3. Redémarrer la carte : `main.py` se lance seul, sans intervention.
 4. **Calibration de la lumière** : lancer `calibrate.py`, couvrir puis éclairer le capteur, noter les valeurs et les
    copier dans `LIGHT_RAW_DARK` / `LIGHT_RAW_BRIGHT` de `config.py`.
@@ -198,7 +199,7 @@ Tout est **non bloquant** : le programme utilise `ticks_ms()` / `ticks_diff()` e
 
 ## Tests sur PC (facultatif)
 
-Depuis le dossier `roulette/` :
+Depuis la racine du dépôt :
 
 ```sh
 python3 tests/test_roulette.py

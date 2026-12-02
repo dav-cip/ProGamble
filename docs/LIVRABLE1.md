@@ -26,7 +26,7 @@ capteur PIR, buzzer passif, DEL d'état, 4 boutons, résistance 330 Ω, breadboa
 ## 4. Attribution préliminaire des broches
 Capteurs : A0 photorésistance (ADC), A1 PIR. Sorties : D6 rétroéclairage (PWM), A3 buzzer (PWM), D7 anneau,
 A2 DEL d'état. Écran SPI : D13 SCK, D11 MOSI, D12 MISO, D10 CS, D9 DC, D8 RESET. Boutons : D2, D3, D4, D5.
-(Tableau détaillé dans `README.md`.)
+(Tableau détaillé dans `../README.md`.)
 
 ## 5. Répartition initiale du travail
 | Membre A | Membre B |

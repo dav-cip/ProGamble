@@ -1,6 +1,6 @@
 """Tests de la logique du jeu (a lancer sur PC : python3 tests/test_roulette.py)."""
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import roulette
 from roulette import Game, color_of, RED_NUMBERS
 
