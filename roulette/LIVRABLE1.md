@@ -43,4 +43,7 @@ Le produit final prend la forme d'une petite **console de table de roulette** : 
 boutons étiquetés, fenêtres pour le PIR et la photorésistance. Plan complet dans `MAQUETTE.md`.
 
 ## 7. Dépôt GitHub
-*Lien à compléter et à transmettre à la personne enseignante.*
+
+https://github.com/dav-cip/ProGamble
+
+Membres : Davide Cipolla, German Viter.
