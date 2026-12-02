@@ -114,7 +114,7 @@ class App:
             self.next_tick = now
             self.ring.set_mode(leds.SPIN, now)
             self.led.blink(120)
-            s.draw_points(g.balance)
+            s.draw_points(g.balance)      
             s.draw_status("SPINNING...", "spin")
         elif state == RESULT:
             won, net = g.finish_spin(self.result)
