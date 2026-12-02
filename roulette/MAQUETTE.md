@@ -44,12 +44,12 @@ Carton-mousse (foam board), contreplaqué mince, carton rigide, ou impression 3D
 Demander au prof ce qui est disponible. Le carton-mousse est le plus rapide et donne un bon résultat peint ou recouvert.
 
 ## Plan de travail (réaliste)
-| Étape | Quand |
+| # | Étape |
 |---|---|
-| Mesurer toutes les pièces (écran, anneau, carte, boutons, capteurs) et dessiner le plan sur papier | Cette semaine |
-| Faire marcher le montage sur breadboard (livrable 2) | Semaine du 30 novembre |
-| Construire la boîte pendant les tests d'intégration (livrable 3) | Semaine du 7 décembre |
-| Installer l'électronique, nettoyer les fils, filmer la vidéo de secours | 8–10 décembre |
+| 1 | Mesurer toutes les pièces (écran, anneau, carte, boutons, capteurs) et dessiner le plan sur papier |
+| 2 | Faire marcher le montage sur breadboard (livrable 2) |
+| 3 | Construire la boîte pendant les tests d'intégration (livrable 3) |
+| 4 | Installer l'électronique, nettoyer les fils, filmer la vidéo de secours |
 
 Ne pas attendre la dernière semaine pour la boîte : une personne peut la construire pendant que l'autre finit le code.
 
