@@ -117,5 +117,6 @@ SPIN_MIN_TURNS = 1            # tours complets minimum avant l'arret de la bille
 SPIN_MIN_INTERVAL_MS = 45     # attente entre deux pas au debut (bille rapide)
 SPIN_MAX_INTERVAL_MS = 350    # attente entre deux pas a la fin (bille lente)
 RESULT_SHOW_MS = 4000
+RING_BLINK_MS = 200           # clignotement de la case gagnante (a regler a l'oeil)
 BOOT_MS = 1800
 ERROR_RETRY_MS = 5000         # nouvelle tentative d'init de l'ecran

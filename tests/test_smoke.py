@@ -109,6 +109,42 @@ def test_screen_and_ring_ball_always_together():
     assert app.screen.ball == app.ring.ball == app.ball_pos == app.result
 
 
+def test_ring_result_animation():
+    config.RING_BLINK_MS = 200                      # valeur connue pour le test
+    win_color = leds.WHEEL_COLORS[color_of(13)]
+    ring = leds.Ring(config.PIN_RING)
+    ring.set_brightness(1.0)
+    ring.set_ball(13)                               # case gagnante
+    ring.set_mode(leds.RESULT, 0, win_color, True)  # le joueur a gagne
+
+    def wheel_with_ball(on):
+        out = []
+        for i in range(config.RING_COUNT):
+            if i == 13:
+                out.append(ring._scaled(leds.GOLD if on else leds.WHEEL_COLORS[color_of(13)]))
+            else:
+                out.append(ring._scaled(leds.WHEEL_COLORS[color_of(i)]))
+        return out
+
+    def pixels():
+        return [ring.np[i] for i in range(config.RING_COUNT)]
+
+    ring.update(0)
+    assert pixels() == wheel_with_ball(True)        # la case gagnante est doree
+    ring.update(200)
+    assert pixels() == wheel_with_ball(False)       # puis reprend sa couleur : elle clignote
+    ring.update(800)                                # gain : tout l'anneau clignote
+    assert pixels() == [ring._scaled(win_color)] * config.RING_COUNT
+    ring.update(1000)
+    assert pixels() == [(0, 0, 0)] * config.RING_COUNT
+    ring.update(3200)                               # ensuite la roue reste
+    assert pixels() == wheel_with_ball(True)
+    # defaite : pas de clignotement de tout l'anneau
+    ring.set_mode(leds.RESULT, 0, win_color, False)
+    ring.update(1000)
+    assert pixels() == wheel_with_ball(False)
+
+
 def test_menu_navigation():
     app = fresh()
     run(app, 2000)

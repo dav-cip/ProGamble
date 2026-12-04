@@ -126,7 +126,7 @@ class App:
             s.draw_last_result(self.result)
             s.draw_history(g.history)
             s.draw_points(g.balance)
-            self.ring.set_mode(leds.RESULT, now, leds.RESULT_COLORS[color_of(self.result)], won)
+            self.ring.set_mode(leds.RESULT, now, leds.WHEEL_COLORS[color_of(self.result)], won)
             if won:
                 s.draw_status("WIN +%d" % net, "win")
                 self.buzzer.play(sound.WIN)

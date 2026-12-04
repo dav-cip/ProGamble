@@ -15,11 +15,9 @@ from roulette import color_of
 OFF, BOOT, IDLE, READY, SPIN, RESULT, ERROR = range(7)
 
 GOLD = (255, 170, 0)
-RESULT_COLORS = {"red": (255, 0, 0), "black": (255, 255, 255), "green": (0, 255, 0)}
 # Couleurs de la roue : chaque DEL de l'anneau prend la couleur de sa case
 WHEEL_COLORS = {"red": (255, 0, 0), "black": config.RING_BLACK_COLOR, "green": (0, 255, 0)}
 _BOOT_COLORS = ((255, 0, 0), (0, 255, 0), (0, 0, 255))
-_COMET = (1.0, 0.55, 0.3, 0.12)      # luminosite de la tete et de la queue
 
 
 class Ring:
@@ -43,11 +41,6 @@ class Ring:
     def _fill(self, color):
         for i in range(self.n):
             self.np[i] = color
-
-    def _comet(self, color):
-        self._fill((0, 0, 0))
-        for i, k in enumerate(_COMET):
-            self.np[(self.ball - i) % self.n] = self._scaled(color, k)
 
     def _wheel(self, ball=None):
         """Dessine la roue (chaque DEL a la couleur de sa case) et, si ball n'est pas None, la bille doree."""
@@ -104,13 +97,12 @@ class Ring:
             interval = 1000
         elif mode == RESULT:
             elapsed = ticks_diff(now, self._start)
-            if elapsed < 700:                            # la comete s'arrete sur la case finale
-                self._comet(self.color)
-            elif self.won and elapsed < 3000:            # gain : clignote
-                on = (elapsed // 200) % 2 == 0
+            on = (elapsed // config.RING_BLINK_MS) % 2 == 0
+            if self.won and 700 <= elapsed < 3000:       # gain : tout l'anneau clignote
                 self._fill(self._scaled(self.color) if on else (0, 0, 0))
-            else:                                        # couleur fixe du resultat
-                self._fill(self._scaled(self.color, 1.0 if self.won else 0.6))
+            else:                                        # la roue reste, la case gagnante clignote
+                self._wheel()
+                self.np[self.ball] = self._scaled(GOLD if on else WHEEL_COLORS[color_of(self.ball)])
             interval = 100
         elif mode == ERROR:                              # rouge qui clignote
             on = self._idx % 2 == 0
