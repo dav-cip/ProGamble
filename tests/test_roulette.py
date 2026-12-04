@@ -156,6 +156,25 @@ def test_menu():
     assert g.bet_index == 26
 
 
+def test_spin_steps_stop_on_target():
+    from roulette import spin_steps
+    for start in range(WHEEL_SIZE):
+        for target in range(WHEEL_SIZE):
+            steps = spin_steps(start, target)
+            assert (start + steps) % WHEEL_SIZE == target       # la bille s'arrete sur le resultat
+            assert WHEEL_SIZE <= steps < 2 * WHEEL_SIZE         # au moins un tour complet
+
+
+def test_spin_interval_slows_down():
+    from roulette import spin_interval, spin_duration_ms, max_spin_ms
+    for total in (24, 30, 47):
+        waits = [spin_interval(i, total) for i in range(total)]
+        assert waits[0] == config.SPIN_MIN_INTERVAL_MS
+        assert waits == sorted(waits)                           # ne fait que ralentir
+        assert waits[-1] <= config.SPIN_MAX_INTERVAL_MS
+    assert 2000 <= spin_duration_ms(24) <= max_spin_ms() <= 8000   # duree du tour : quelques secondes
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

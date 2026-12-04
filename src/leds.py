@@ -30,7 +30,7 @@ class Ring:
         self.mode = OFF
         self.color = GOLD
         self.won = False
-        self.head = 0              # position de la tete de la comete
+        self.ball = 0              # position de la bille doree (donnee par main.py)
         self._idx = 0
         self._start = 0
         self._next = 0
@@ -47,7 +47,7 @@ class Ring:
     def _comet(self, color):
         self._fill((0, 0, 0))
         for i, k in enumerate(_COMET):
-            self.np[(self.head - i) % self.n] = self._scaled(color, k)
+            self.np[(self.ball - i) % self.n] = self._scaled(color, k)
 
     def _wheel(self, ball=None):
         """Dessine la roue (chaque DEL a la couleur de sa case) et, si ball n'est pas None, la bille doree."""
@@ -71,9 +71,9 @@ class Ring:
         self._idx = 0
         self._dirty = True
 
-    def spin_step(self):
-        """Avance la bille d'une case (provisoire : l'etape 3 la remplace par set_ball)."""
-        self.head = (self.head + 1) % self.n
+    def set_ball(self, pos):
+        """Place la bille doree sur la case pos (appele par main.py a chaque pas)."""
+        self.ball = pos % self.n
         self._dirty = True
 
     def update(self, now):
@@ -99,8 +99,8 @@ class Ring:
             self.np[(self._idx + self.n // 2) % self.n] = self._scaled(GOLD, 0.5)
             self._idx += 1
             interval = 150
-        elif mode == SPIN:                               # roue + bille doree (avance avec spin_step())
-            self._wheel(self.head)
+        elif mode == SPIN:                               # roue + bille doree (placee par set_ball())
+            self._wheel(self.ball)
             interval = 1000
         elif mode == RESULT:
             elapsed = ticks_diff(now, self._start)

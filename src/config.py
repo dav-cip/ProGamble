@@ -113,9 +113,9 @@ RING_COUNT = 24               # nombre de DEL de l'anneau (le notre en a 24)
 # Couleur de la case "noire" sur l'anneau (avant mise a l'echelle par RING_MAX_LEVEL x luminosite).
 # Une DEL ne peut pas etre noire : on utilise un bleu-violet sombre. A regler a l'oeil.
 RING_BLACK_COLOR = (70, 0, 200)
-SPIN_TOTAL_MS = 4500
-SPIN_MIN_INTERVAL_MS = 60     # vitesse au debut
-SPIN_MAX_INTERVAL_MS = 400    # vitesse a la fin (ralentit)
+SPIN_MIN_TURNS = 1            # tours complets minimum avant l'arret de la bille
+SPIN_MIN_INTERVAL_MS = 45     # attente entre deux pas au debut (bille rapide)
+SPIN_MAX_INTERVAL_MS = 350    # attente entre deux pas a la fin (bille lente)
 RESULT_SHOW_MS = 4000
 BOOT_MS = 1800
 ERROR_RETRY_MS = 5000         # nouvelle tentative d'init de l'ecran

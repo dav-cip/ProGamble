@@ -58,6 +58,32 @@ BETS = [("red", None), ("black", None), ("green", None)] + [
     ("number", wheel_index(label)) for label in _MENU_LABELS]
 
 
+# ----- animation de la bille : calculs purs (testables sur PC) -----
+def spin_steps(start, target):
+    """
+    Nombre de pas pour que la bille parte de la case 'start' et s'arrete sur la case 'target',
+    avec au moins config.SPIN_MIN_TURNS tour(s) complet(s). Verifie : (start + pas) % 24 == target.
+    """
+    return WHEEL_SIZE * config.SPIN_MIN_TURNS + (target - start) % WHEEL_SIZE
+
+
+def spin_interval(step, total):
+    """Attente (ms) apres le pas numero 'step' (0 a total-1) : elle grandit comme le carre de step / total."""
+    ratio = step / total
+    return config.SPIN_MIN_INTERVAL_MS + int(
+        (config.SPIN_MAX_INTERVAL_MS - config.SPIN_MIN_INTERVAL_MS) * ratio * ratio)
+
+
+def spin_duration_ms(total):
+    """Duree (ms) entre le premier et le dernier pas d'un tour de 'total' pas."""
+    return sum(spin_interval(i, total) for i in range(total - 1))
+
+
+def max_spin_ms():
+    """Duree du tour le plus long possible (sert aux tests)."""
+    return max(spin_duration_ms(WHEEL_SIZE * config.SPIN_MIN_TURNS + k) for k in range(WHEEL_SIZE))
+
+
 class Game:
     def __init__(self):
         self.balance = 0
