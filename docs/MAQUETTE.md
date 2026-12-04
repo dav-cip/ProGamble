@@ -21,7 +21,7 @@ mesuré tes pièces).
  │                                                │
  │  [PREV] [NEXT] [SELECT] [SPIN]      ● DEL état │
  └──────────────────────────────────────────────┘
-   Côté arrière : ouverture USB-C (alimentation + programmation)
+   Côté arrière : ouverture USB-C (alimentation + programmation) + 2e entrée USB 5 V pour l'anneau
 ```
 
 ## Règles de conception (importantes pour que ça marche)
@@ -34,8 +34,9 @@ mesuré tes pièces).
    (colle chaude, entretoises ou languettes). Ne pas appuyer sur la vitre.
 5. **Boutons** : 4 boutons en rangée, étiquetés PREV / NEXT / SELECT / SPIN, assez espacés pour les doigts.
 6. **Buzzer** : à l'intérieur, face à quelques petits trous (pas de trou bouché).
-7. **USB** : câble ou ouverture accessible sans ouvrir la boîte (téléversement + alimentation).
-8. **Intérieur propre** : carte et breadboard fixés (ruban double face, colle chaude ou vis), fils regroupés avec des
+7. **USB** : deux entrées accessibles sans ouvrir la boîte : l'USB-C de la carte (téléversement + alimentation) et
+   l'entrée USB 5 V de la plaque perforée de l'anneau (alimentation de l'anneau).
+8. **Intérieur propre** : carte, breadboards et plaque perforée d'alimentation de l'anneau fixées (ruban double face, colle chaude ou vis), fils regroupés avec des
    attaches, courts et étiquetés. Le couvercle ou un panneau doit s'ouvrir pour vérifier les raccordements.
    Demande à ton prof si la breadboard est acceptée dans la version finale.
 
