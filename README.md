@@ -1,12 +1,12 @@
 # ProGamble – ESP32 ROULETTE (jeu à points)
 
-Casino de poche qui joue à la **roulette européenne avec des points virtuels** (aucun argent réel). Il fonctionne
+Casino de poche qui joue à une **roulette à 24 cases avec des points virtuels** (aucun argent réel). Il fonctionne
 sur une **Arduino Nano ESP32** programmée en MicroPython.
 Cours 420-314 – Épreuve finale « Système embarqué interactif », automne 2026.
 
 ## But du projet
 
-Une roulette européenne interactive :
+Une roulette interactive à 24 cases (0, 00 et 1 à 22) :
 
 - l'appareil **se réveille quand une personne approche** (capteur PIR) ;
 - il **adapte la luminosité de l'écran, l'intensité de l'anneau de DEL et le volume du buzzer à la lumière de la
@@ -129,6 +129,8 @@ L'anneau a sa **propre alimentation**, sur une plaque perforée (voir le schéma
   24 × 60 mA × 0,25 ≈ **360 mA** au maximum. En pratique le courant est plus bas, car `main.py` multiplie aussi
   par un facteur de 0,3 à 1,0 selon la lumière ambiante, et la plupart des animations n'allument que 1 à 4 DEL.
   Le condensateur de 470 µF absorbe les pointes de courant ; il ne réduit pas le courant moyen.
+  Avec la roue, chaque DEL n'allume qu'une seule couleur (rouge, vert ou bleu-violet), soit environ 20 mA au lieu de
+  60 mA en blanc : la consommation réelle est donc plus basse que ce pire cas.
   Cette limite reste utile avec l'alimentation séparée : la source USB de la plaque perforée doit pouvoir fournir au
   moins ces ~360 mA.
 - **Données de l'anneau** : l'ESP32 envoie des données en 3,3 V à un anneau alimenté en 5 V. Cela fonctionne
@@ -167,19 +169,53 @@ L'anneau a sa **propre alimentation**, sur une plaque perforée (voir le schéma
 ## Utilisation
 
 - **PREV / NEXT** : changer l'option sélectionnée (jeton ou mise). Maintenir = défilement rapide.
-- **SELECT** : alterne entre la rangée JETON (10 / 25 / 50 / 100) et la rangée MISE (rouge, noir, vert, numéros 0 à 36).
+- **SELECT** : alterne entre la rangée JETON (10 / 25 / 50 / 100) et la rangée MISE (rouge, noir, vert, puis les numéros 0, 00 et 1 à 22).
 - **SPIN** : lance la roue. **Maintenir SPIN 1,5 s** : nouvelle partie (500 points).
 
-Règles (roulette européenne, 37 cases) :
+Règles (roue de 24 cases : 0, 00 et numéros 1 à 22) :
 
-| Mise | Gain |
-|---|---|
-| Rouge ou noir | ×2 |
-| Un numéro, ou vert (0) | ×36 |
+| Mise | Cases couvertes | Gain total (mise comprise) | Retour moyen |
+|---|---|---|---|
+| Rouge ou noir | 11 | ×2 | 91,7 % |
+| Vert (0 ou 00) | 2 | ×11 | 91,7 % |
+| Un numéro | 1 | ×22 | 91,7 % |
 
-- Quand le 0 sort, les mises rouge et noir perdent.
+- Quand le 0 ou le 00 sort, les mises rouge et noir perdent.
 - La mise est retirée du solde au lancement de la roue.
 - Une mise supérieure au solde est refusée.
+- Toutes les mises ont le même retour moyen (11/24 × 2 = 2/24 × 11 = 1/24 × 22), donc elles sont équilibrées entre elles.
+- Les numéros impairs sont rouges, les numéros pairs sont noirs : 11 rouges, 11 noirs, 2 verts.
+
+### La roue de 24 cases
+
+Chaque case est une DEL de l'anneau (index 0 à 23). L'écran dessine la même roue en « U » : la rangée du haut va de
+gauche à droite (DEL 0 à 11), la rangée du bas de droite à gauche (DEL 12 à 23), donc la DEL 23 est juste sous la DEL 0.
+
+| DEL | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Case | 0 | 17 | 6 | 3 | 20 | 9 | 14 | 1 | 18 | 13 | 4 | 21 |
+| Couleur | vert | rouge | noir | rouge | noir | rouge | noir | rouge | noir | rouge | noir | rouge |
+
+| DEL | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Case | 00 | 10 | 5 | 22 | 15 | 8 | 19 | 12 | 7 | 16 | 11 | 2 |
+| Couleur | vert | noir | rouge | noir | rouge | noir | rouge | noir | rouge | noir | rouge | noir |
+
+Cet ordre est **notre propre roue** : on ne peut pas copier l'ordre d'une vraie roulette, qui est fait pour 37 cases.
+On garde les mêmes règles de construction : couleurs en alternance, numéros voisins bien séparés, 0 et 00 face à face
+(12 cases d'écart). La table `WHEEL` de `src/roulette.py` est la seule source de vérité : le jeu, l'écran et l'anneau la lisent.
+
+Sur l'anneau, chaque DEL prend la couleur de sa case. Une DEL ne peut pas être noire : la case « noire » est un
+bleu-violet sombre (`RING_BLACK_COLOR` dans `config.py`).
+
+### Synchronisation de la bille
+
+Pendant le tour, **une seule position de bille** (`ball_pos`, de 0 à 23) est partagée par l'écran et l'anneau : à chaque
+pas, la bille avance d'une case sur les deux en même temps (et le buzzer fait un tick). Au début du tour, le jeu tire la
+case gagnante puis calcule le nombre de pas pour que la bille s'arrête exactement dessus :
+`pas = 24 × tours_min + (case_gagnante − départ) mod 24`. La bille repart de la case où elle s'était arrêtée au tour
+précédent. L'attente entre deux pas grandit comme le carré du numéro du pas (de `SPIN_MIN_INTERVAL_MS` à
+`SPIN_MAX_INTERVAL_MS`), donc la bille ralentit toujours de la même façon ; la durée du tour dépend de la distance à parcourir.
 
 ## États du système
 
@@ -213,7 +249,7 @@ Tout est **non bloquant** : le programme utilise `ticks_ms()` / `ticks_diff()` e
 ## Fonctions principales
 
 - `main.py` : classe `App`, machine à états, `step()` (un tour de boucle) et `safe_step()` (tour protégé contre les erreurs).
-- `roulette.py` : `Game` (mise, gains, historique) et `color_of()`. Aucun matériel : testable sur PC.
+- `roulette.py` : la table `WHEEL` (24 cases), `Game` (mise, gains, historique), `color_of()` et le calcul des pas de la bille. Aucun matériel : testable sur PC.
 - `sensors.py` : `LightSensor` (moyenne de lectures, filtre exponentiel, calibration en %) et `PresenceSensor`
   (préchauffage, détection de blocage).
 - `buttons.py` : anti-rebond, appui long et répétition automatique.
@@ -244,6 +280,7 @@ reprise. Ils ne remplacent pas le test sur le montage réel.
 - L'anneau est alimenté par sa propre plaque perforée, sans GND commun avec la carte : si sa ligne de données est
   instable, relier les deux GND (voir « Alimentation et précautions »).
 - La police 8x8 n'a pas d'accents : les messages à l'écran sont en anglais, en ASCII.
+- Sur l'anneau, la case « noire » est un bleu-violet sombre : une DEL ne peut pas être noire.
 
 ## Utilisation de l'IA
 
