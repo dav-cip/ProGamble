@@ -23,7 +23,7 @@ from time import ticks_ms, ticks_diff, ticks_add, sleep_ms
 import config
 import sound
 import leds
-from roulette import Game, color_of
+from roulette import Game, WHEEL_SIZE, color_of
 from buttons import ButtonPad
 from sensors import LightSensor, PresenceSensor
 from leds import Ring, StatusLed
@@ -258,7 +258,7 @@ class App:
         interval = config.SPIN_MIN_INTERVAL_MS + int(
             (config.SPIN_MAX_INTERVAL_MS - config.SPIN_MIN_INTERVAL_MS) * ratio * ratio)
         # Numero d'animation (different du precedent, sans rapport avec le resultat final)
-        ball = (self.last_ball + 1 + random.randrange(36)) % 37
+        ball = (self.last_ball + 1 + random.randrange(WHEEL_SIZE - 1)) % WHEEL_SIZE
         self.last_ball = ball
         self.screen.set_ball(ball)
         self.ring.spin_step()

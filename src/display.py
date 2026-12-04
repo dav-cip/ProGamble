@@ -6,7 +6,7 @@ Disposition (en pixels, y = ligne du haut) :
    20-36   POINTS (solde) a gauche, lumiere et PIR a droite
    40-59   rangee des JETONS (10 / 25 / 50 / 100)
    63-81   rangee de la MISE choisie
-   86-151  grille de la roulette : 0 + 36 numeros (rouge / noir / vert)
+   86-149  roue de 24 cases en U : 2 rangees de 12 (rouge / noir / vert)
   158-212  dernier tirage (gauche) et historique (droite)
   216-239  barre de message : SPINNING / WIN / LOSE ...
 On ne redessine que la zone qui change (rapide, pas de scintillement).
@@ -14,7 +14,7 @@ On ne redessine que la zone qui change (rapide, pas de scintillement).
 from machine import Pin, SPI, PWM
 import config
 from ili9341 import ILI9341, color565
-from roulette import color_of
+from roulette import WHEEL_SIZE, color_of, label_of
 
 # ----- couleurs -----
 C_FELT = color565(0, 70, 36)        # tapis vert fonce
@@ -51,10 +51,9 @@ _STATUS_STYLE = {
 
 # ----- positions -----
 GRID_Y = 86
-CELL = 22
-ZERO_X = 15
-ZERO_W = 24
-NUM_X0 = 41                          # 15 + 24 + 2
+GRID_X0 = 4                          # 12 colonnes x 26 px = 312 px (marge de 4 px de chaque cote)
+GRID_COLS = 12
+CELL_W, CELL_H = 26, 32
 Y_POINTS, Y_CHIPS, Y_BET, Y_BOTTOM, Y_STATUS = 20, 40, 63, 158, 216
 
 
@@ -105,7 +104,7 @@ class Screen:
         self.draw_bet(game, active_row == "bet")
         self.sel = set()
         self.ball = None
-        for n in range(37):
+        for n in range(WHEEL_SIZE):
             self.draw_cell(n)
         self.set_selection(game.bet_cells())
         self.draw_last_result(game.history[0] if game.history else None)
@@ -164,12 +163,14 @@ class Screen:
         t.text("PAYS X%d" % game.multiplier(), 252, Y_BET + 6, C_GREY, C_FELT, 1)
 
     # ---------- grille ----------
-    def _geometry(self, n):
-        if n == 0:
-            return ZERO_X, GRID_Y, ZERO_W, 3 * CELL
-        col = (n - 1) // 3
-        row = 2 - ((n - 1) % 3)        # la rangee du haut contient 3, 6, 9 ...
-        return NUM_X0 + col * CELL, GRID_Y + row * CELL, CELL, CELL
+    def _geometry(self, i):
+        """Case i (0 a 23) -> (x, y, largeur, hauteur). Roue en U : rangee du haut de gauche a
+        droite (DEL 0 a 11), rangee du bas de droite a gauche (DEL 12 a 23). La DEL 23 est sous la DEL 0."""
+        if i < GRID_COLS:
+            col, row = i, 0
+        else:
+            col, row = 2 * GRID_COLS - 1 - i, 1
+        return GRID_X0 + col * CELL_W, GRID_Y + row * CELL_H, CELL_W, CELL_H
 
     def draw_cell(self, n):
         t = self.tft
@@ -177,10 +178,9 @@ class Screen:
         color = _CELL_COLORS[color_of(n)]
         t.fill_rect(x, y, w, h, C_FELT)
         t.fill_rect(x + 1, y + 1, w - 2, h - 2, color)
-        label = str(n)
-        scale = 2 if n == 0 else 1
-        tw, th = len(label) * 8 * scale, 8 * scale
-        t.text(label, x + (w - tw) // 2, y + (h - th) // 2, C_WHITE, color, scale)
+        label = label_of(n)
+        tw, th = len(label) * 8, 8
+        t.text(label, x + (w - tw) // 2, y + (h - th) // 2, C_WHITE, color, 1)
         if n == self.ball:
             t.rect(x, y, w, h, C_WHITE, 2)
         elif n in self.sel:
@@ -213,7 +213,7 @@ class Screen:
             return
         color = _CELL_COLORS[color_of(number)]
         t.fill_rect(6, 168, 72, 44, color)
-        txt = str(number)
+        txt = label_of(number)
         t.text(txt, 6 + (72 - len(txt) * 24) // 2, 168 + 10, C_WHITE, color, 3)
 
     def draw_history(self, history):
@@ -226,7 +226,7 @@ class Screen:
                 n = history[i]
                 color = _CELL_COLORS[color_of(n)]
                 t.fill_rect(x, y, 26, 20, color)
-                txt = str(n)
+                txt = label_of(n)
                 t.text(txt, x + (26 - len(txt) * 8) // 2, y + 6, C_WHITE, color, 1)
             else:
                 t.fill_rect(x, y, 26, 20, C_PANEL)
