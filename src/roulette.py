@@ -7,6 +7,10 @@ REGLES (roue de 24 cases : 0, 00 et les numeros 1 a 22) :
   - Un NUMERO    : 1 case, mise x22
   - Le 0 et le 00 ne sont ni rouge ni noir : une mise ROUGE ou NOIR perd sur eux.
 Toutes les mises ont le meme retour moyen : 11/24 x 2 = 2/24 x 11 = 1/24 x 22 = 91,7 %.
+
+La roue est NOTRE propre roue de 24 cases : on ne peut pas copier l'ordre d'une vraie roulette
+(il est fait pour 37 cases). On garde les memes regles de construction : couleurs en alternance
+(impair = rouge, pair = noir), numeros voisins bien separes, 0 et 00 face a face (12 cases d'ecart).
 La mise est retiree au debut du tour. Si on gagne, on recoit mise x multiplicateur.
 
 Une case est identifiee par son INDEX de roue (0 a 23) : c'est aussi le numero de la DEL
