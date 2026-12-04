@@ -110,6 +110,9 @@ ENV_UPDATE_MS = 300           # periode de mise a jour de la luminosite
 # 8. ANIMATION DE LA ROULETTE
 # ---------------------------------------------------------------
 RING_COUNT = 24               # nombre de DEL de l'anneau (le notre en a 24)
+# Couleur de la case "noire" sur l'anneau (avant mise a l'echelle par RING_MAX_LEVEL x luminosite).
+# Une DEL ne peut pas etre noire : on utilise un bleu-violet sombre. A regler a l'oeil.
+RING_BLACK_COLOR = (70, 0, 200)
 SPIN_TOTAL_MS = 4500
 SPIN_MIN_INTERVAL_MS = 60     # vitesse au debut
 SPIN_MAX_INTERVAL_MS = 400    # vitesse a la fin (ralentit)

@@ -9,12 +9,15 @@ from machine import Pin
 import neopixel
 from time import ticks_diff, ticks_add
 import config
+from roulette import color_of
 
 # Modes de l'anneau
 OFF, BOOT, IDLE, READY, SPIN, RESULT, ERROR = range(7)
 
 GOLD = (255, 170, 0)
 RESULT_COLORS = {"red": (255, 0, 0), "black": (255, 255, 255), "green": (0, 255, 0)}
+# Couleurs de la roue : chaque DEL de l'anneau prend la couleur de sa case
+WHEEL_COLORS = {"red": (255, 0, 0), "black": config.RING_BLACK_COLOR, "green": (0, 255, 0)}
 _BOOT_COLORS = ((255, 0, 0), (0, 255, 0), (0, 0, 255))
 _COMET = (1.0, 0.55, 0.3, 0.12)      # luminosite de la tete et de la queue
 
@@ -46,6 +49,13 @@ class Ring:
         for i, k in enumerate(_COMET):
             self.np[(self.head - i) % self.n] = self._scaled(color, k)
 
+    def _wheel(self, ball=None):
+        """Dessine la roue (chaque DEL a la couleur de sa case) et, si ball n'est pas None, la bille doree."""
+        for i in range(self.n):
+            self.np[i] = self._scaled(WHEEL_COLORS[color_of(i)])
+        if ball is not None:
+            self.np[ball % self.n] = self._scaled(GOLD)
+
     def set_brightness(self, value):
         value = max(0.1, min(1.0, value))
         if abs(value - self.brightness) > 0.02:
@@ -62,7 +72,7 @@ class Ring:
         self._dirty = True
 
     def spin_step(self):
-        """Avance la comete d'une case (appele a chaque tick de la roulette)."""
+        """Avance la bille d'une case (provisoire : l'etape 3 la remplace par set_ball)."""
         self.head = (self.head + 1) % self.n
         self._dirty = True
 
@@ -89,8 +99,8 @@ class Ring:
             self.np[(self._idx + self.n // 2) % self.n] = self._scaled(GOLD, 0.5)
             self._idx += 1
             interval = 150
-        elif mode == SPIN:                               # comete pilotee par spin_step()
-            self._comet(GOLD)
+        elif mode == SPIN:                               # roue + bille doree (avance avec spin_step())
+            self._wheel(self.head)
             interval = 1000
         elif mode == RESULT:
             elapsed = ticks_diff(now, self._start)

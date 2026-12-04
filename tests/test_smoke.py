@@ -20,6 +20,8 @@ time.sleep_ms = _sleep_ms
 import config
 import machine
 import main as M
+import leds
+from roulette import color_of
 
 Pin, ADC, SPI = machine.Pin, machine.ADC, machine.SPI
 
@@ -58,6 +60,19 @@ def test_boot_and_spin():
     assert app.state == M.RESULT and len(app.game.history) == 1
     run(app, config.RESULT_SHOW_MS + 300)
     assert app.state == M.BET
+
+
+def test_ring_draws_wheel():
+    ring = leds.Ring(config.PIN_RING)
+    ring.set_brightness(1.0)
+    ring.head = 5                                   # position de la bille
+    ring.set_mode(leds.SPIN, 0)
+    ring.update(0)
+    for i in range(config.RING_COUNT):
+        expected = ring._scaled(leds.GOLD if i == 5 else leds.WHEEL_COLORS[color_of(i)])
+        assert ring.np[i] == expected
+    # les trois couleurs de la roue sont bien distinctes entre elles
+    assert len({leds.WHEEL_COLORS[c] for c in ("red", "black", "green")}) == 3
 
 
 def test_menu_navigation():
