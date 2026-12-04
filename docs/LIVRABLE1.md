@@ -20,7 +20,8 @@ l'écran, de l'anneau et le volume du buzzer à la lumière ambiante (photorési
 
 ## 3. Liste préliminaire des composants
 Arduino Nano ESP32, écran ILI9341 2,8" (nouveau), anneau WS2812B 24 DEL (nouveau), photorésistance,
-capteur PIR, buzzer passif, DEL d'état, 4 boutons, résistance 330 Ω, breadboard, fils,
+capteur PIR, buzzer passif, DEL d'état, 4 boutons, résistance 330 Ω, condensateur 470 µF,
+plaque perforée d'alimentation de l'anneau (entrée USB 5 V), 3 breadboards, fils,
 **boîtier / maquette** (console de roulette, voir `MAQUETTE.md`).
 
 ## 4. Attribution préliminaire des broches
