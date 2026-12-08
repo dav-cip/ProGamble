@@ -1,33 +1,91 @@
 """
 roulette.py - Logique du jeu (aucun materiel ici, donc testable sur PC).
 
-REGLES (roulette europeenne, 37 cases : 0 a 36) :
-  - ROUGE / NOIR : mise x2 (la mise est rendue + 1 fois la mise)  -> "1 contre 1"
-  - Un NUMERO    : mise x36 (la mise + 35 fois la mise)           -> "35 contre 1"
-  - VERT         : c'est le 0, meme gain qu'un numero : x36
-  - Le 0 n'est ni rouge ni noir : une mise ROUGE ou NOIR perd sur le 0.
+REGLES (roue de 24 cases : 0, 00 et les numeros 1 a 22) :
+  - ROUGE / NOIR : 11 cases chacune, mise x2 (la mise est rendue + 1 fois la mise)
+  - VERT         : les 2 cases 0 et 00, mise x11
+  - Un NUMERO    : 1 case, mise x22
+  - Le 0 et le 00 ne sont ni rouge ni noir : une mise ROUGE ou NOIR perd sur eux.
+Toutes les mises ont le meme retour moyen : 11/24 x 2 = 2/24 x 11 = 1/24 x 22 = 91,7 %.
+
+La roue est NOTRE propre roue de 24 cases : on ne peut pas copier l'ordre d'une vraie roulette
+(il est fait pour 37 cases). On garde les memes regles de construction : couleurs en alternance
+(impair = rouge, pair = noir), numeros voisins bien separes, 0 et 00 face a face (12 cases d'ecart).
 La mise est retiree au debut du tour. Si on gagne, on recoit mise x multiplicateur.
+
+Une case est identifiee par son INDEX de roue (0 a 23) : c'est aussi le numero de la DEL
+de l'anneau. L'etiquette affichee ("0", "00", "17"...) vient de la table WHEEL.
 """
 import random
 import config
 
-# Les 18 numeros rouges de la roulette europeenne
-RED_NUMBERS = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
+# La roue : l'index est la position sur l'anneau (numero de la DEL).
+# Chaque case est (etiquette affichee, couleur). Une seule source de verite : l'ecran,
+# l'anneau et le jeu lisent tous cette table.
+WHEEL = (
+    ("0", "green"), ("17", "red"), ("6", "black"), ("3", "red"), ("20", "black"), ("9", "red"),
+    ("14", "black"), ("1", "red"), ("18", "black"), ("13", "red"), ("4", "black"), ("21", "red"),
+    ("00", "green"), ("10", "black"), ("5", "red"), ("22", "black"), ("15", "red"), ("8", "black"),
+    ("19", "red"), ("12", "black"), ("7", "red"), ("16", "black"), ("11", "red"), ("2", "black"),
+)
+WHEEL_SIZE = len(WHEEL)
+_INDEX_OF = {WHEEL[i][0]: i for i in range(len(WHEEL))}
 
 CHIPS = config.CHIPS
 
+# Multiplicateurs totaux (mise comprise)
+MULT_COLOR = 2          # rouge ou noir : 11 cases sur 24
+MULT_GREEN = 11         # vert : 2 cases sur 24
+MULT_NUMBER = 22        # un numero : 1 case sur 24
+
+
+def color_of(index):
+    """Retourne 'green', 'red' ou 'black' pour un index de roue (0 a 23)."""
+    return WHEEL[index][1]
+
+
+def label_of(index):
+    """Retourne l'etiquette affichee ("0", "00", "17"...) d'un index de roue."""
+    return WHEEL[index][0]
+
+
+def wheel_index(label):
+    """Retourne l'index de roue d'une etiquette ("00" -> 12)."""
+    return _INDEX_OF[label]
+
+
 # Liste de toutes les mises possibles, dans l'ordre du menu :
-# ROUGE, NOIR, VERT puis les numeros 0 a 36.
-BETS = [("red", None), ("black", None), ("green", 0)] + [("number", n) for n in range(37)]
+# ROUGE, NOIR, VERT puis 0, 00, 1, 2 ... 22 (ordre numerique, pas l'ordre de la roue).
+# Pour une mise "number", le 2e element est l'INDEX de roue de la case.
+_MENU_LABELS = ["0", "00"] + [str(n) for n in range(1, 23)]
+BETS = [("red", None), ("black", None), ("green", None)] + [
+    ("number", wheel_index(label)) for label in _MENU_LABELS]
 
 
-def color_of(number):
-    """Retourne 'green', 'red' ou 'black' pour un numero de 0 a 36."""
-    if number == 0:
-        return "green"
-    if number in RED_NUMBERS:
-        return "red"
-    return "black"
+# ----- animation de la bille : calculs purs (testables sur PC) -----
+def spin_steps(start, target):
+    """
+    Nombre de pas pour que la bille parte de la case 'start' et s'arrete sur la case 'target',
+    avec au moins config.SPIN_MIN_TURNS tour(s) complet(s). Verifie : (start + pas) % 24 == target.
+    """
+    return WHEEL_SIZE * config.SPIN_MIN_TURNS + (target - start) % WHEEL_SIZE
+
+
+def spin_interval(step, total):
+    """Attente (ms) apres le pas numero 'step' (0 a total-1) : elle grandit comme le carre de step / total."""
+    ratio = step / total
+    return config.SPIN_MIN_INTERVAL_MS + int(
+        (config.SPIN_MAX_INTERVAL_MS - config.SPIN_MIN_INTERVAL_MS) * ratio * ratio)
+
+
+def spin_duration_ms(total):
+    """Duree (ms) entre le premier et le dernier pas d'un tour de 'total' pas."""
+    return sum(spin_interval(i, total) for i in range(total - 1))
+
+
+def max_spin_ms():
+    """Duree du tour le plus long possible (sert aux tests)."""
+    return max(spin_duration_ms(WHEEL_SIZE * config.SPIN_MIN_TURNS + k) for k in range(WHEEL_SIZE))
 
 
 class Game:
@@ -35,7 +93,7 @@ class Game:
         self.balance = 0
         self.chip_index = 0
         self.bet_index = 0
-        self.history = []      # tirages, le plus recent en premier
+        self.history = []      # tirages (index de roue), le plus recent en premier
         self.stake = 0         # mise du tour en cours
         self.reset()
 
@@ -63,37 +121,37 @@ class Game:
         return BETS[self.bet_index]
 
     def bet_name(self):
-        kind, number = self.bet
+        kind, index = self.bet
         if kind == "red":
             return "RED"
         if kind == "black":
             return "BLACK"
         if kind == "green":
-            return "GREEN 0"
-        return "NUMBER %d" % number
+            return "GREEN"
+        return "NUMBER %s" % label_of(index)
 
     def bet_color(self):
         """Couleur de la mise : 'red', 'black' ou 'green' (un numero a la couleur de sa case)."""
-        kind, number = self.bet
+        kind, index = self.bet
         if kind == "number":
-            return color_of(number)
+            return color_of(index)
         return kind
 
     def bet_cells(self):
-        """Ensemble des cases concernees par la mise (pour les surligner)."""
-        kind, number = self.bet
+        """Ensemble des index de roue concernes par la mise (pour les surligner)."""
+        kind, index = self.bet
         if kind == "number":
-            return {number}
-        if kind == "green":
-            return {0}
-        return {n for n in range(37) if color_of(n) == kind}
+            return {index}
+        return {i for i in range(WHEEL_SIZE) if color_of(i) == kind}
 
     def multiplier(self):
         """Multiplicateur total (mise comprise) si la mise gagne."""
         kind, _ = self.bet
         if kind in ("red", "black"):
-            return 2
-        return 36
+            return MULT_COLOR
+        if kind == "green":
+            return MULT_GREEN
+        return MULT_NUMBER
 
     # ----- deroulement d'un tour -----
     def can_afford(self):
@@ -118,25 +176,25 @@ class Game:
         self.stake = 0
 
     def draw_number(self):
-        """Tirage aleatoire d'un numero de 0 a 36."""
-        return random.randrange(37)
+        """Tirage aleatoire d'une case : retourne un index de roue de 0 a 23."""
+        return random.randrange(WHEEL_SIZE)
 
-    def wins(self, number):
-        kind, bet_number = self.bet
-        if kind == "number" or kind == "green":
-            return number == bet_number
-        return color_of(number) == kind
+    def wins(self, index):
+        kind, bet_index = self.bet
+        if kind == "number":
+            return index == bet_index
+        return color_of(index) == kind          # rouge, noir ou vert (0 et 00)
 
-    def finish_spin(self, number):
+    def finish_spin(self, index):
         """
-        Calcule le resultat du tour.
+        Calcule le resultat du tour (index = case sortie).
         Retourne (gagne, gain_net) : gain_net est positif si gagne, negatif sinon.
         """
         stake = self.stake
-        won = self.wins(number)
+        won = self.wins(index)
         payout = stake * self.multiplier() if won else 0
         self.balance += payout
         self.stake = 0
-        self.history.insert(0, number)
+        self.history.insert(0, index)
         del self.history[config.HISTORY_SIZE:]
         return won, payout - stake

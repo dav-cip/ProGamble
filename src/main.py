@@ -17,13 +17,12 @@ TRAJET DES DONNEES :
 Aucune attente bloquante : tout avance avec ticks_ms() / ticks_diff().
 """
 import sys
-import random
 from time import ticks_ms, ticks_diff, ticks_add, sleep_ms
 
 import config
 import sound
 import leds
-from roulette import Game, color_of
+from roulette import Game, WHEEL_SIZE, color_of, spin_steps, spin_interval
 from buttons import ButtonPad
 from sensors import LightSensor, PresenceSensor
 from leds import Ring, StatusLed
@@ -57,7 +56,9 @@ class App:
         self.state = None
         self.state_start = 0
         self.next_tick = 0
-        self.last_ball = -1
+        self.ball_pos = 0                 # position de la bille (0 a 23) : commune a l'ecran et a l'anneau
+        self.spin_total = 0               # nombre de pas du tour en cours
+        self.spin_done = 0                # pas deja faits
         self._try_init_screen()
         self.enter(BOOT if self.screen else ERROR)
 
@@ -110,11 +111,14 @@ class App:
             s.draw_status("PRESS SPIN", "info")
         elif state == SPIN:
             self.result = g.draw_number()
-            self.last_ball = -1
+            self.spin_total = spin_steps(self.ball_pos, self.result)   # arret exact sur le resultat
+            self.spin_done = 0
             self.next_tick = now
             self.ring.set_mode(leds.SPIN, now)
+            self.ring.set_ball(self.ball_pos)
+            s.set_ball(self.ball_pos)
             self.led.blink(120)
-            s.draw_points(g.balance)      
+            s.draw_points(g.balance)
             s.draw_status("SPINNING...", "spin")
         elif state == RESULT:
             won, net = g.finish_spin(self.result)
@@ -122,7 +126,7 @@ class App:
             s.draw_last_result(self.result)
             s.draw_history(g.history)
             s.draw_points(g.balance)
-            self.ring.set_mode(leds.RESULT, now, leds.RESULT_COLORS[color_of(self.result)], won)
+            self.ring.set_mode(leds.RESULT, now, leds.WHEEL_COLORS[color_of(self.result)], won)
             if won:
                 s.draw_status("WIN +%d" % net, "win")
                 self.buzzer.play(sound.WIN)
@@ -171,8 +175,9 @@ class App:
             pct = config.LIGHT_FALLBACK_PCT           # capteur en panne : valeur de secours
         else:
             pct = self.light.percent
-        self.ring.set_brightness(0.3 + 0.7 * pct / 100)
-        self.buzzer.set_volume(0.3 + 0.7 * pct / 100)
+        factor = config.ENV_MIN_FACTOR + (1 - config.ENV_MIN_FACTOR) * pct / 100
+        self.ring.set_brightness(factor)              # intensite de l'anneau
+        self.buzzer.set_volume(factor)                # volume du buzzer
         if self.state not in (SLEEP, ERROR):
             low = config.BACKLIGHT_MIN_PCT
             self.backlight.set_percent(low + (100 - low) * pct / 100)
@@ -245,25 +250,19 @@ class App:
             self.enter(SLEEP, now)
 
     def _do_spin(self, now):
+        """Un pas de la bille : meme position pour l'ecran et l'anneau, arret exact sur le resultat."""
         if ticks_diff(now, self.next_tick) < 0:
             return
-        elapsed = ticks_diff(now, self.state_start)
-        if elapsed >= config.SPIN_TOTAL_MS:
-            self.ring.spin_step()
-            self.screen.set_ball(self.result)
+        self.ball_pos = (self.ball_pos + 1) % WHEEL_SIZE
+        self.spin_done += 1
+        self.screen.set_ball(self.ball_pos)
+        self.ring.set_ball(self.ball_pos)
+        if self.spin_done >= self.spin_total:           # la bille est sur la case gagnante
             self.enter(RESULT, now)
             return
-        # La bille ralentit : l'intervalle grandit comme le carre du temps ecoule
-        ratio = elapsed / config.SPIN_TOTAL_MS
-        interval = config.SPIN_MIN_INTERVAL_MS + int(
-            (config.SPIN_MAX_INTERVAL_MS - config.SPIN_MIN_INTERVAL_MS) * ratio * ratio)
-        # Numero d'animation (different du precedent, sans rapport avec le resultat final)
-        ball = (self.last_ball + 1 + random.randrange(36)) % 37
-        self.last_ball = ball
-        self.screen.set_ball(ball)
-        self.ring.spin_step()
         self.buzzer.play(sound.TICK)
-        self.next_tick = ticks_add(now, interval)
+        # La bille ralentit : l'attente grandit comme le carre du numero du pas
+        self.next_tick = ticks_add(now, spin_interval(self.spin_done - 1, self.spin_total))
 
     def _do_result(self, now):
         clicked = any(ev == "click" for _, ev in self.events)

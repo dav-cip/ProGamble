@@ -1,12 +1,12 @@
 # ProGamble – ESP32 ROULETTE (jeu à points)
 
-Casino de poche qui joue à la **roulette européenne avec des points virtuels** (aucun argent réel). Il fonctionne
+Casino de poche qui joue à une **roulette à 24 cases avec des points virtuels** (aucun argent réel). Il fonctionne
 sur une **Arduino Nano ESP32** programmée en MicroPython.
 Cours 420-314 – Épreuve finale « Système embarqué interactif », automne 2026.
 
 ## But du projet
 
-Une roulette européenne interactive :
+Une roulette interactive à 24 cases (0, 00 et 1 à 22) :
 
 - l'appareil **se réveille quand une personne approche** (capteur PIR) ;
 - il **adapte la luminosité de l'écran, l'intensité de l'anneau de DEL et le volume du buzzer à la lumière de la
@@ -36,8 +36,9 @@ Dépôt GitHub : https://github.com/dav-cip/ProGamble
 | 1 | DEL d'état (module Keyestudio) | Sortie **numérique** marche/arrêt |
 | 4 | Boutons poussoirs à 2 broches | Interaction locale (PREV, NEXT, SELECT, SPIN) |
 | 1 | Résistance 330 Ω | Protège la ligne de données (DIN) de l'anneau |
-| 1 | Condensateur électrolytique ~470 µF (≥ 10 V) | Absorbe les pointes de courant de l'anneau |
-| – | Breadboard et fils de cavalier | Montage sans soudure |
+| 1 | Plaque perforée d'alimentation de l'anneau | Alimentation 5 V **indépendante** pour l'anneau (entrée USB 5 V, condensateur, sorties 5 V et GND vers l'anneau) |
+| 1 | Condensateur électrolytique ~470 µF (≥ 10 V) | Sur la plaque perforée : absorbe les pointes de courant de l'anneau |
+| – | 3 breadboards et fils de cavalier | Montage sans soudure (une plaque pour les boutons, une pour l'écran, une pour la carte et les fils) |
 | – | Boîtier / structure (voir `docs/MAQUETTE.md`) | Maquette esthétique |
 
 Les deux capteurs, les deux sorties (PWM : buzzer et rétroéclairage ; numérique : DEL d'état) et les deux composants
@@ -59,7 +60,7 @@ de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie s
 
 | Broche de l'écran | Broche de la carte | GPIO | Remarque |
 |---|---|---|---|
-| VCC | 3V3 | – | Le module a son propre régulateur (voir « Alimentation et précautions »). |
+| VCC | 5V (VBUS) | – | Alimenté en **5 V** par le régulateur du module : le cavalier **J1 doit être ouvert** (voir « Alimentation et précautions »). |
 | GND | GND | – | |
 | CS | D10 | 21 | Sélection de l'écran |
 | RESET | D8 | 17 | |
@@ -76,17 +77,26 @@ de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie s
 | Broche de l'anneau | Branchement | Remarque |
 |---|---|---|
 | DIN (DI) | D7 (GPIO 10) **via la résistance de 330 Ω** | Placer la résistance près de l'anneau. |
-| 5V | Rail 5 V (VBUS) | |
-| GND | Rail GND | |
+| 5V | Sortie **5 V** de la plaque perforée d'alimentation | **Pas** le rail 5 V de l'Arduino. |
+| GND | Sortie **GND** de la plaque perforée d'alimentation | **Pas** relié au GND de l'Arduino (voir ci-dessous). |
 | DOUT (DO) | – | Non branché et isolé (sert seulement à chaîner un deuxième anneau). |
-| **Condensateur 470 µF** | entre le 5V et le GND de l'anneau | La **bande (−) va au GND**. Le placer tout près de l'anneau. |
+
+L'anneau a sa **propre alimentation**, sur une plaque perforée (voir le schéma) :
+
+| Élément de la plaque perforée | Branchement |
+|---|---|
+| Entrée **USB 5 V** | reliée au `+` du condensateur et à la sortie 5 V |
+| Entrée **USB GND** | reliée à la bande (−) du condensateur et à la sortie GND |
+| **Condensateur 470 µF** | entre le 5 V et le GND de la plaque. La **bande (−) va au GND**. Garder courts les fils vers l'anneau. |
+| Sortie 5 V et sortie GND | deux fils vers le 5V et le GND de l'anneau |
+| Arduino | **aucune liaison** entre cette plaque et le GND de l'Arduino (choix du montage) |
 
 ### Capteurs, buzzer, DEL d'état et boutons
 
 | Composant | Broche du module | Broche de la carte | GPIO |
 |---|---|---|---|
 | Photorésistance | S / + / − | A0 / 3V3 / GND | 1 (ADC) |
-| Capteur PIR | S / + / − | A1 / VBUS (5 V) / GND | 2 |
+| Capteur PIR | S / + / − | A1 / 3V3 / GND | 2 |
 | DEL d'état | S / + / − | A2 / 3V3 / GND | 3 |
 | Buzzer passif | S (+) / − | A3 / GND | 4 (PWM) |
 | Bouton PREV | côté 1 / côté 2 | D2 / GND | 5 |
@@ -98,30 +108,46 @@ de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie s
   (`Pin.PULL_UP`) : un bouton enfoncé lit `0`, aucune résistance externe n'est nécessaire.
 - **DEL d'état** : sur certains modules Keyestudio la broche `+` n'est pas utilisée ; la brancher au 3V3 est sans danger.
 - **Buzzer** : s'il s'agit d'un module à 3 broches, relier son `+` au 3V3.
-- **Tous les GND** sont reliés ensemble par le rail GND de la breadboard.
+- **Tous les GND** de la carte, des capteurs, de l'écran et des boutons sont reliés ensemble par les rails GND.
+  **Exception : l'anneau**, dont le GND vient de sa plaque perforée.
+- **Plusieurs breadboards** : les rails ne se prolongent pas d'une plaque à l'autre. Chaque plaque doit recevoir son
+  propre fil de GND (et de 3V3 ou de 5 V si un composant s'en sert) depuis la carte. Sur certaines plaques longues,
+  les rails sont **coupés au milieu** : vérifier de quel côté se trouvent les fils.
 - Toutes les entrées analogiques (A0–A3) sont sur l'**ADC1**.
 
 ## Alimentation et précautions
 
-- **Source** : USB-C, depuis un ordinateur ou une batterie externe 5 V. La broche `VBUS` fournit ce 5 V quand la
-  carte est alimentée par l'USB. **Mesurer environ 5 V entre VBUS et GND avant de brancher l'anneau.**
+- **Sources** : deux alimentations séparées.
+  - **La carte** (avec l'écran, les capteurs et les boutons) : USB-C, depuis un ordinateur ou une batterie externe 5 V.
+    La broche `VBUS` fournit ce 5 V quand la carte est alimentée par l'USB et sert au `VCC` de l'écran.
+    **Mesurer environ 5 V entre VBUS et GND avant de brancher l'écran.**
+  - **L'anneau** : sa plaque perforée a sa propre entrée USB 5 V, donc son courant ne passe plus par l'USB de la carte.
+    **Mesurer environ 5 V entre la sortie 5 V et la sortie GND de la plaque avant de brancher l'anneau.**
 - **Courant de l'anneau** : une DEL WS2812B tire environ 60 mA en blanc plein. Au pire cas (24 DEL toutes en blanc à
   pleine intensité) : 24 × 60 mA ≈ **1,44 A**, ce qui dépasse ce qu'un port USB d'ordinateur fournit (~500 mA).
   Le code limite donc l'anneau avec `RING_MAX_LEVEL = 0.25` (dans `config.py`) :
   24 × 60 mA × 0,25 ≈ **360 mA** au maximum. En pratique le courant est plus bas, car `main.py` multiplie aussi
   par un facteur de 0,3 à 1,0 selon la lumière ambiante, et la plupart des animations n'allument que 1 à 4 DEL.
   Le condensateur de 470 µF absorbe les pointes de courant ; il ne réduit pas le courant moyen.
+  Avec la roue, chaque DEL n'allume qu'une seule couleur (rouge, vert ou bleu-violet), soit environ 20 mA au lieu de
+  60 mA en blanc : la consommation réelle est donc plus basse que ce pire cas.
+  Cette limite reste utile avec l'alimentation séparée : la source USB de la plaque perforée doit pouvoir fournir au
+  moins ces ~360 mA.
 - **Données de l'anneau** : l'ESP32 envoie des données en 3,3 V à un anneau alimenté en 5 V. Cela fonctionne
   normalement avec un fil **court** et la résistance de 330 Ω. Si l'anneau scintille ou affiche des couleurs au
   hasard, raccourcir le fil ou ajouter un adaptateur de niveau (74AHCT125).
+  Comme le GND de l'anneau n'est pas relié à celui de l'Arduino, la ligne `DIN` n'a pas de référence commune : si
+  l'anneau scintille, reste éteint ou ne réagit pas, **relier le GND de la plaque perforée au GND de l'Arduino** est la
+  première chose à essayer.
 - **Écran** :
   - la logique est en **3,3 V seulement**, comme l'ESP32 ;
-  - sur les modules rouges ILI9341, `VCC` passe par un régulateur 3,3 V. Si l'écran est faible ou instable,
-    on peut le mettre sur 5 V, mais seulement si le cavalier **J1 est ouvert** (J1 contourne le régulateur) ;
+  - `VCC` est branché sur le **5 V (VBUS)** : sur les modules rouges ILI9341, il passe par un régulateur 3,3 V, mais
+    **seulement si le cavalier J1 est ouvert** (J1 contourne le régulateur). **Vérifier que J1 est ouvert avant de
+    brancher le 5 V** ; s'il est fermé, remettre `VCC` sur 3V3 ;
   - la broche `LED` commande normalement le rétroéclairage par un transistor, donc le PWM sur D6 est sûr
     (réglage actuel : `PIN_TFT_BL = pin("D6")` dans `config.py`). Si le module n'a **pas** de transistor,
     brancher `LED` sur 3V3 et mettre `PIN_TFT_BL = None` dans `config.py` (écran toujours allumé, sans variation).
-- **PIR** : alimenté en 5 V, mais sa sortie est à environ 3,3 V : compatible avec l'ESP32. Il faut ~30 s de
+- **PIR** : alimenté en 3,3 V (3V3) ; sa sortie est à environ 3,3 V : compatible avec l'ESP32. Il faut ~30 s de
   préchauffage après le démarrage. Les deux potentiomètres au dos règlent la sensibilité et la durée de maintien.
 - **Photorésistance** : l'alimenter en **3V3, jamais en 5 V** (sa sortie doit rester sous 3,3 V).
 - **Aucun signal à 5 V ne doit jamais entrer sur une broche de la carte.**
@@ -143,19 +169,53 @@ de chaque nom (et défini dans `config.py`). Chaque correspondance se vérifie s
 ## Utilisation
 
 - **PREV / NEXT** : changer l'option sélectionnée (jeton ou mise). Maintenir = défilement rapide.
-- **SELECT** : alterne entre la rangée JETON (10 / 25 / 50 / 100) et la rangée MISE (rouge, noir, vert, numéros 0 à 36).
+- **SELECT** : alterne entre la rangée JETON (10 / 25 / 50 / 100) et la rangée MISE (rouge, noir, vert, puis les numéros 0, 00 et 1 à 22).
 - **SPIN** : lance la roue. **Maintenir SPIN 1,5 s** : nouvelle partie (500 points).
 
-Règles (roulette européenne, 37 cases) :
+Règles (roue de 24 cases : 0, 00 et numéros 1 à 22) :
 
-| Mise | Gain |
-|---|---|
-| Rouge ou noir | ×2 |
-| Un numéro, ou vert (0) | ×36 |
+| Mise | Cases couvertes | Gain total (mise comprise) | Retour moyen |
+|---|---|---|---|
+| Rouge ou noir | 11 | ×2 | 91,7 % |
+| Vert (0 ou 00) | 2 | ×11 | 91,7 % |
+| Un numéro | 1 | ×22 | 91,7 % |
 
-- Quand le 0 sort, les mises rouge et noir perdent.
+- Quand le 0 ou le 00 sort, les mises rouge et noir perdent.
 - La mise est retirée du solde au lancement de la roue.
 - Une mise supérieure au solde est refusée.
+- Toutes les mises ont le même retour moyen (11/24 × 2 = 2/24 × 11 = 1/24 × 22), donc elles sont équilibrées entre elles.
+- Les numéros impairs sont rouges, les numéros pairs sont noirs : 11 rouges, 11 noirs, 2 verts.
+
+### La roue de 24 cases
+
+Chaque case est une DEL de l'anneau (index 0 à 23). L'écran dessine la même roue en « U » : la rangée du haut va de
+gauche à droite (DEL 0 à 11), la rangée du bas de droite à gauche (DEL 12 à 23), donc la DEL 23 est juste sous la DEL 0.
+
+| DEL | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Case | 0 | 17 | 6 | 3 | 20 | 9 | 14 | 1 | 18 | 13 | 4 | 21 |
+| Couleur | vert | rouge | noir | rouge | noir | rouge | noir | rouge | noir | rouge | noir | rouge |
+
+| DEL | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Case | 00 | 10 | 5 | 22 | 15 | 8 | 19 | 12 | 7 | 16 | 11 | 2 |
+| Couleur | vert | noir | rouge | noir | rouge | noir | rouge | noir | rouge | noir | rouge | noir |
+
+Cet ordre est **notre propre roue** : on ne peut pas copier l'ordre d'une vraie roulette, qui est fait pour 37 cases.
+On garde les mêmes règles de construction : couleurs en alternance, numéros voisins bien séparés, 0 et 00 face à face
+(12 cases d'écart). La table `WHEEL` de `src/roulette.py` est la seule source de vérité : le jeu, l'écran et l'anneau la lisent.
+
+Sur l'anneau, chaque DEL prend la couleur de sa case. Une DEL ne peut pas être noire : la case « noire » est un
+bleu-violet sombre (`RING_BLACK_COLOR` dans `config.py`).
+
+### Synchronisation de la bille
+
+Pendant le tour, **une seule position de bille** (`ball_pos`, de 0 à 23) est partagée par l'écran et l'anneau : à chaque
+pas, la bille avance d'une case sur les deux en même temps (et le buzzer fait un tick). Au début du tour, le jeu tire la
+case gagnante puis calcule le nombre de pas pour que la bille s'arrête exactement dessus :
+`pas = 24 × tours_min + (case_gagnante − départ) mod 24`. La bille repart de la case où elle s'était arrêtée au tour
+précédent. L'attente entre deux pas grandit comme le carré du numéro du pas (de `SPIN_MIN_INTERVAL_MS` à
+`SPIN_MAX_INTERVAL_MS`), donc la bille ralentit toujours de la même façon ; la durée du tour dépend de la distance à parcourir.
 
 ## États du système
 
@@ -189,7 +249,7 @@ Tout est **non bloquant** : le programme utilise `ticks_ms()` / `ticks_diff()` e
 ## Fonctions principales
 
 - `main.py` : classe `App`, machine à états, `step()` (un tour de boucle) et `safe_step()` (tour protégé contre les erreurs).
-- `roulette.py` : `Game` (mise, gains, historique) et `color_of()`. Aucun matériel : testable sur PC.
+- `roulette.py` : la table `WHEEL` (24 cases), `Game` (mise, gains, historique), `color_of()` et le calcul des pas de la bille. Aucun matériel : testable sur PC.
 - `sensors.py` : `LightSensor` (moyenne de lectures, filtre exponentiel, calibration en %) et `PresenceSensor`
   (préchauffage, détection de blocage).
 - `buttons.py` : anti-rebond, appui long et répétition automatique.
@@ -210,6 +270,12 @@ python3 tests/test_smoke.py
 Ils simulent le jeu avec un faux matériel (`tests/mocks/`) et vérifient les gains, les états, les pannes et la
 reprise. Ils ne remplacent pas le test sur le montage réel.
 
+## Remise
+
+- Vidéo de secours (2 min max) : fichier dans le dépot.
+- Journal de contribution : [`docs/JOURNAL.md`](docs/JOURNAL.md).
+- Scénario de démonstration : [`docs/DEMO.md`](docs/DEMO.md).
+
 ## Limites connues
 
 - Un fil de signal de la photorésistance **débranché** (entrée flottante) n'est pas toujours détectable ; un
@@ -217,11 +283,21 @@ reprise. Ils ne remplacent pas le test sur le montage réel.
 - Un PIR débranché lit 0 : il est vu comme « personne ». Les boutons réveillent quand même l'appareil.
 - Le test de présence de l'écran demande le fil MISO (D12) ; sans lui, mettre `TFT_CHECK_ID = False` dans `config.py`.
 - Le tactile et le lecteur de carte SD de l'écran ne sont pas utilisés.
+- L'anneau est alimenté par sa propre plaque perforée, sans GND commun avec la carte : si sa ligne de données est
+  instable, relier les deux GND (voir « Alimentation et précautions »).
 - La police 8x8 n'a pas d'accents : les messages à l'écran sont en anglais, en ASCII.
+- Sur l'anneau, la case « noire » est un bleu-violet sombre : une DEL ne peut pas être noire.
 
 ## Utilisation de l'IA
 
-*À compléter : brouillon à faire approuver par l'équipe avant d'être ajouté.*
+**Outil employé : Claude (Anthropic).**
+
+**Usages principaux :** génération et amélioration du code MicroPython du projet (organisation en modules, machine à
+états non bloquante, pilote de l'écran ILI9341, anneau WS2812B, buzzer, gestion des erreurs), tests sur PC,
+débogage, rédaction du README et de la documentation.
+
+**Responsabilité de l'équipe :** le code a été testé sur le montage réel, et chaque membre l'a relu et doit pouvoir
+l'expliquer. Les branchements et la construction de la maquette ont été faits par l'équipe.
 
 ## Sources externes
 
