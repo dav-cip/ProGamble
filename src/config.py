@@ -51,7 +51,7 @@ PIN_PIR = pin("A1")           # capteur de presence PIR (NUMERIQUE)
 # ---------------------------------------------------------------
 # 2. ECRAN
 # ---------------------------------------------------------------
-TFT_BAUDRATE = 40_000_000    # was 40_000_000 (try 20_000_000 first if you prefer)
+TFT_BAUDRATE = 40_000_000    # vitesse de dessin (essayer 20_000_000 si l'image est instable)
 # Vitesse pendant l'init et la lecture de l'ID : l'ILI9341 ne sait pas LIRE plus
 # vite que ~6 MHz (fiche technique). On passe a TFT_BAUDRATE une fois l'ecran pret.
 TFT_INIT_BAUDRATE = 4_000_000
@@ -105,6 +105,8 @@ BACKLIGHT_SLEEP_PCT = 8       # luminosite en veille
 # 24 DEL x 60 mA x 0.25 = ~360 mA (avec 0.35 on monterait a ~500 mA, trop pour l'USB).
 RING_MAX_LEVEL = 0.25
 ENV_UPDATE_MS = 300           # periode de mise a jour de la luminosite
+# Anneau et buzzer : facteur = ENV_MIN_FACTOR dans le noir, 1.0 sous forte lumiere
+ENV_MIN_FACTOR = 0.3
 
 # ---------------------------------------------------------------
 # 8. ANIMATION DE LA ROULETTE

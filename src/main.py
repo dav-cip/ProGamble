@@ -118,7 +118,7 @@ class App:
             self.ring.set_ball(self.ball_pos)
             s.set_ball(self.ball_pos)
             self.led.blink(120)
-            s.draw_points(g.balance)      
+            s.draw_points(g.balance)
             s.draw_status("SPINNING...", "spin")
         elif state == RESULT:
             won, net = g.finish_spin(self.result)
@@ -175,8 +175,9 @@ class App:
             pct = config.LIGHT_FALLBACK_PCT           # capteur en panne : valeur de secours
         else:
             pct = self.light.percent
-        self.ring.set_brightness(0.3 + 0.7 * pct / 100)
-        self.buzzer.set_volume(0.3 + 0.7 * pct / 100)
+        factor = config.ENV_MIN_FACTOR + (1 - config.ENV_MIN_FACTOR) * pct / 100
+        self.ring.set_brightness(factor)              # intensite de l'anneau
+        self.buzzer.set_volume(factor)                # volume du buzzer
         if self.state not in (SLEEP, ERROR):
             low = config.BACKLIGHT_MIN_PCT
             self.backlight.set_percent(low + (100 - low) * pct / 100)

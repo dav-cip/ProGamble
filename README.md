@@ -270,6 +270,12 @@ python3 tests/test_smoke.py
 Ils simulent le jeu avec un faux matériel (`tests/mocks/`) et vérifient les gains, les états, les pannes et la
 reprise. Ils ne remplacent pas le test sur le montage réel.
 
+## Remise
+
+- Vidéo de secours (2 min max) : fichier dans le dépot.
+- Journal de contribution : [`docs/JOURNAL.md`](docs/JOURNAL.md).
+- Scénario de démonstration : [`docs/DEMO.md`](docs/DEMO.md).
+
 ## Limites connues
 
 - Un fil de signal de la photorésistance **débranché** (entrée flottante) n'est pas toujours détectable ; un
@@ -284,7 +290,14 @@ reprise. Ils ne remplacent pas le test sur le montage réel.
 
 ## Utilisation de l'IA
 
-*À compléter : brouillon à faire approuver par l'équipe avant d'être ajouté.*
+**Outil employé : Claude (Anthropic).**
+
+**Usages principaux :** génération et amélioration du code MicroPython du projet (organisation en modules, machine à
+états non bloquante, pilote de l'écran ILI9341, anneau WS2812B, buzzer, gestion des erreurs), tests sur PC,
+débogage, rédaction du README et de la documentation.
+
+**Responsabilité de l'équipe :** le code a été testé sur le montage réel, et chaque membre l'a relu et doit pouvoir
+l'expliquer. Les branchements et la construction de la maquette ont été faits par l'équipe.
 
 ## Sources externes
 
