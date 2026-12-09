@@ -23,18 +23,23 @@ import config
 import sound
 import leds
 from roulette import Game, WHEEL_SIZE, color_of, spin_steps, spin_interval
-from buttons import ButtonPad
+from buttons import (ButtonPad, BTN_PREV, BTN_NEXT, BTN_SELECT, BTN_SPIN,
+                     EV_PRESS, EV_CLICK, EV_LONG, EV_REPEAT)
 from sensors import LightSensor, PresenceSensor
 from leds import Ring, StatusLed
 from sound import Buzzer
 from errors import FaultManager, FAULT_LIGHT, FAULT_PIR, FAULT_SCREEN
-from display import Backlight, create_screen
+from display import (Backlight, create_screen, ROW_CHIP, ROW_BET,
+                     MSG_INFO, MSG_SPIN, MSG_WIN, MSG_LOSE, MSG_WARN, MSG_ERROR)
 
 BOOT, SLEEP, BET, SPIN, RESULT, GAMEOVER, ERROR = range(7)
 
 
 class App:
+    """Le programme complet : possede tous les capteurs, sorties et l'etat courant du jeu."""
+
     def __init__(self):
+        """Cree le materiel et la partie, essaie l'ecran puis demarre en BOOT (ou ERROR sans ecran)."""
         self.faults = FaultManager()
         self.game = Game()
         self.buzzer = Buzzer(config.PIN_BUZZER)
@@ -46,7 +51,7 @@ class App:
         self.backlight = Backlight(config.PIN_TFT_BL)
         self.screen = None
         self.events = []
-        self.active_row = "chip"          # "chip" ou "bet" : ce que PREV/NEXT modifient
+        self.active_row = ROW_CHIP        # ROW_CHIP ou ROW_BET : ce que PREV/NEXT modifient
         self.full_redraw = True
         self.shown_warning = ""
         self.last_activity = ticks_ms()
@@ -78,79 +83,102 @@ class App:
             return False
 
     # ------------------------------------------------------------------
-    # Changement d'etat (actions a l'entree de chaque etat)
+    # Changement d'etat : une methode _enter_xxx par etat (actions a l'ENTREE)
+    # Les methodes _do_xxx plus bas gerent ensuite ce qui se passe PENDANT l'etat.
     # ------------------------------------------------------------------
     def enter(self, state, now=None):
+        """Passe dans l'etat 'state' et execute les actions d'entree de cet etat."""
         now = ticks_ms() if now is None else now
         self.state = state
         self.state_start = now
-        g, s = self.game, self.screen
-        if state == BOOT:
-            self.ring.set_mode(leds.BOOT, now)
-            self.buzzer.play(sound.BOOT)
-            self.backlight.set_percent(100)
-            s.draw_splash()
-        elif state == SLEEP:
-            self.ring.set_mode(leds.IDLE, now)
+        # Meme ordre que BOOT, SLEEP, BET, SPIN, RESULT, GAMEOVER, ERROR (voir range(7))
+        entries = (self._enter_boot, self._enter_sleep, self._enter_bet, self._enter_spin,
+                   self._enter_result, self._enter_gameover, self._enter_error)
+        entries[state](now)
+
+    def _enter_boot(self, now):
+        """Demarrage : anneau rouge/vert/bleu, melodie, ecran de bienvenue."""
+        self.ring.set_mode(leds.BOOT, now)
+        self.buzzer.play(sound.BOOT)
+        self.backlight.set_percent(100)
+        self.screen.draw_splash()
+
+    def _enter_sleep(self, now):
+        """Veille : anneau lent, DEL eteinte, ecran tres sombre."""
+        self.ring.set_mode(leds.IDLE, now)
+        self.led.off()
+        self.backlight.set_percent(config.BACKLIGHT_SLEEP_PCT)
+        self.screen.draw_sleep()
+        self.full_redraw = True                   # au reveil, tout l'ecran de jeu est redessine
+
+    def _enter_bet(self, now):
+        """Choix de la mise : ecran de jeu (complet ou partiel), anneau en attente."""
+        game, screen = self.game, self.screen
+        self.ring.set_mode(leds.READY, now)
+        self.led.off()
+        self._apply_environment()
+        if self.full_redraw:
+            screen.draw_all(game, self.active_row, self.light.percent, self._pir_text(),
+                            self.faults.label())
+            self.shown_warning = self.faults.label()
+            self.full_redraw = False
+        else:                                     # retour d'un tour : seulement ce qui change
+            screen.set_ball(None)
+            screen.draw_points(game.balance)
+        screen.draw_status("PRESS SPIN", MSG_INFO)
+
+    def _enter_spin(self, now):
+        """Debut d'un tour : tirage, calcul du nombre de pas, depart de la bille."""
+        game, screen = self.game, self.screen
+        self.result = game.draw_number()
+        self.spin_total = spin_steps(self.ball_pos, self.result)   # arret exact sur le resultat
+        self.spin_done = 0
+        self.next_tick = now
+        self.ring.set_mode(leds.SPIN, now)
+        self.ring.set_ball(self.ball_pos)
+        screen.set_ball(self.ball_pos)
+        self.led.blink(120)
+        screen.draw_points(game.balance)
+        screen.draw_status("SPINNING...", MSG_SPIN)
+
+    def _enter_result(self, now):
+        """Fin d'un tour : calcul du gain, affichage, son et DEL selon gagne / perdu."""
+        game, screen = self.game, self.screen
+        won, net = game.finish_spin(self.result)
+        screen.set_ball(self.result)
+        screen.draw_last_result(self.result)
+        screen.draw_history(game.history)
+        screen.draw_points(game.balance)
+        self.ring.set_mode(leds.RESULT, now, leds.WHEEL_COLORS[color_of(self.result)], won)
+        if won:
+            screen.draw_status("WIN +%d" % net, MSG_WIN)
+            self.buzzer.play(sound.WIN)
+            self.led.on(3000, now)                # DEL d'etat allumee 3 s
+        else:
+            screen.draw_status("LOSE %d" % net, MSG_LOSE)
+            self.buzzer.play(sound.LOSE)
             self.led.off()
-            self.backlight.set_percent(config.BACKLIGHT_SLEEP_PCT)
-            s.draw_sleep()
-            self.full_redraw = True
-        elif state == BET:
-            self.ring.set_mode(leds.READY, now)
-            self.led.off()
-            self._apply_environment()
-            if self.full_redraw:
-                s.draw_all(g, self.active_row, self.light.percent, self._pir_text(),
-                           self.faults.label())
-                self.shown_warning = self.faults.label()
-                self.full_redraw = False
-            else:
-                s.set_ball(None)
-                s.draw_points(g.balance)
-            s.draw_status("PRESS SPIN", "info")
-        elif state == SPIN:
-            self.result = g.draw_number()
-            self.spin_total = spin_steps(self.ball_pos, self.result)   # arret exact sur le resultat
-            self.spin_done = 0
-            self.next_tick = now
-            self.ring.set_mode(leds.SPIN, now)
-            self.ring.set_ball(self.ball_pos)
-            s.set_ball(self.ball_pos)
-            self.led.blink(120)
-            s.draw_points(g.balance)
-            s.draw_status("SPINNING...", "spin")
-        elif state == RESULT:
-            won, net = g.finish_spin(self.result)
-            s.set_ball(self.result)
-            s.draw_last_result(self.result)
-            s.draw_history(g.history)
-            s.draw_points(g.balance)
-            self.ring.set_mode(leds.RESULT, now, leds.WHEEL_COLORS[color_of(self.result)], won)
-            if won:
-                s.draw_status("WIN +%d" % net, "win")
-                self.buzzer.play(sound.WIN)
-                self.led.on(3000, now)
-            else:
-                s.draw_status("LOSE %d" % net, "lose")
-                self.buzzer.play(sound.LOSE)
-                self.led.off()
-        elif state == GAMEOVER:
-            self.ring.set_mode(leds.ERROR, now)
-            self.led.blink(1000)
-            self.buzzer.play(sound.GAME_OVER)
-            s.draw_status("GAME OVER-HOLD SPIN", "error")
-        elif state == ERROR:
-            self.ring.set_mode(leds.ERROR, now)
-            self.led.blink(300)
-            self.buzzer.play(sound.ERROR)
-            self.next_retry = ticks_add(now, config.ERROR_RETRY_MS)
-            self.full_redraw = True
+
+    def _enter_gameover(self, now):
+        """Plus assez de points : anneau rouge, DEL qui clignote lentement, melodie triste."""
+        self.ring.set_mode(leds.ERROR, now)
+        self.led.blink(1000)
+        self.buzzer.play(sound.GAME_OVER)
+        self.screen.draw_status("GAME OVER-HOLD SPIN", MSG_ERROR)
+
+    def _enter_error(self, now):
+        """Ecran absent : signaux sans ecran (anneau, DEL, buzzer), puis nouvelle tentative."""
+        self.ring.set_mode(leds.ERROR, now)
+        self.led.blink(300)
+        self.buzzer.play(sound.ERROR)
+        self.next_retry = ticks_add(now, config.ERROR_RETRY_MS)
+        self.full_redraw = True
 
     # ------------------------------------------------------------------
     # Lecture des entrees et de l'environnement
     # ------------------------------------------------------------------
     def _pir_text(self):
+        """Texte du PIR pour l'ecran : WAIT (prechauffage), BAD (bloque), ON ou OFF."""
         if self.pir.warming_up:
             return "WAIT"
         if self.pir.stuck:
@@ -158,13 +186,14 @@ class App:
         return "ON" if self.pir.motion else "OFF"
 
     def _read_inputs(self, now):
+        """Lit boutons et capteurs, note la derniere activite et met a jour les pannes."""
         self.events = self.pad.poll(now)
         if self.events:
             self.last_activity = now
             self.pir.notify_activity(now)
         self.light.update(now)
         self.pir.update(now)
-        if self.pir.usable and self.pir.motion:
+        if self.pir.present:
             self.last_activity = now
         self.faults.update(FAULT_LIGHT, self.light.fault)
         self.faults.update(FAULT_PIR, self.pir.stuck)
@@ -183,6 +212,7 @@ class App:
             self.backlight.set_percent(low + (100 - low) * pct / 100)
 
     def _update_environment(self, now):
+        """Toutes les ENV_UPDATE_MS : applique la lumiere et rafraichit LUM / PIR / avertissement."""
         if ticks_diff(now, self.next_env) < 0:
             return
         self.next_env = ticks_add(now, config.ENV_UPDATE_MS)
@@ -198,11 +228,13 @@ class App:
     # Un gestionnaire par etat
     # ------------------------------------------------------------------
     def _do_boot(self, now):
+        """BOOT : apres BOOT_MS, on passe a la mise."""
         if ticks_diff(now, self.state_start) >= config.BOOT_MS:
             self.enter(BET, now)
 
     def _do_sleep(self, now):
-        if self.events or (self.pir.usable and self.pir.motion):
+        """SLEEP : un bouton ou un mouvement reveille l'appareil."""
+        if self.events or self.pir.present:
             # Le bouton qui reveille ne doit pas aussi jouer (ex: SPIN lancerait un tour)
             self.pad.mute_held()
             self.buzzer.play(sound.CLICK)
@@ -215,34 +247,45 @@ class App:
         self.game.reset()
         self.full_redraw = True
         self.enter(BET, now)
-        self.screen.draw_status("NEW GAME", "info")
+        self.screen.draw_status("NEW GAME", MSG_INFO)
+
+    def _adjust_selection(self, name, event):
+        """PREV / NEXT : change le jeton ou la mise, selon la rangee active (self.active_row)."""
+        game, screen = self.game, self.screen
+        step = -1 if name == BTN_PREV else 1
+        if self.active_row == ROW_CHIP:
+            game.change_chip(step)
+            screen.draw_chips(game.chip_index, True)
+        else:
+            game.change_bet(step)
+            screen.draw_bet(game, True)
+            screen.set_selection(game.bet_cells())
+        if event == EV_PRESS:                     # pas de bip a chaque repetition
+            self.buzzer.play(sound.CLICK)
+
+    def _toggle_row(self):
+        """SELECT : alterne entre la rangee des jetons et la rangee de la mise."""
+        screen = self.screen
+        self.active_row = ROW_BET if self.active_row == ROW_CHIP else ROW_CHIP
+        screen.draw_chips(self.game.chip_index, self.active_row == ROW_CHIP)
+        screen.draw_bet(self.game, self.active_row == ROW_BET)
+        self.buzzer.play(sound.CLICK)
 
     def _do_bet(self, now):
-        g, s = self.game, self.screen
-        for name, ev in self.events:
-            if name in ("prev", "next") and ev in ("press", "repeat"):
-                step = -1 if name == "prev" else 1
-                if self.active_row == "chip":
-                    g.change_chip(step)
-                    s.draw_chips(g.chip_index, True)
-                else:
-                    g.change_bet(step)
-                    s.draw_bet(g, True)
-                    s.set_selection(g.bet_cells())
-                if ev == "press":
-                    self.buzzer.play(sound.CLICK)
-            elif name == "select" and ev == "press":
-                self.active_row = "bet" if self.active_row == "chip" else "chip"
-                s.draw_chips(g.chip_index, self.active_row == "chip")
-                s.draw_bet(g, self.active_row == "bet")
-                self.buzzer.play(sound.CLICK)
-            elif name == "spin" and ev == "click":
-                if g.start_spin():
+        """BET : PREV/NEXT choisissent, SELECT change de rangee, SPIN lance, SPIN long = nouvelle partie."""
+        game, screen = self.game, self.screen
+        for name, event in self.events:
+            if name in (BTN_PREV, BTN_NEXT) and event in (EV_PRESS, EV_REPEAT):
+                self._adjust_selection(name, event)
+            elif name == BTN_SELECT and event == EV_PRESS:
+                self._toggle_row()
+            elif name == BTN_SPIN and event == EV_CLICK:
+                if game.start_spin():
                     self.enter(SPIN, now)
                     return
-                s.draw_status("NOT ENOUGH POINTS", "warn")      # mise > solde : refusee
+                screen.draw_status("NOT ENOUGH POINTS", MSG_WARN)    # mise > solde : refusee
                 self.buzzer.play(sound.ERROR)
-            elif name == "spin" and ev == "long":
+            elif name == BTN_SPIN and event == EV_LONG:
                 self._new_game(now)                              # reinitialisation locale
                 self.buzzer.play(sound.BOOT)
                 return
@@ -265,7 +308,8 @@ class App:
         self.next_tick = ticks_add(now, spin_interval(self.spin_done - 1, self.spin_total))
 
     def _do_result(self, now):
-        clicked = any(ev == "click" for _, ev in self.events)
+        """RESULT : apres RESULT_SHOW_MS (ou un clic), retour a la mise, ou GAME OVER si ruine."""
+        clicked = any(event == EV_CLICK for _, event in self.events)
         if clicked or ticks_diff(now, self.state_start) >= config.RESULT_SHOW_MS:
             if self.game.is_broke():
                 self.enter(GAMEOVER, now)
@@ -273,8 +317,9 @@ class App:
                 self.enter(BET, now)
 
     def _do_gameover(self, now):
-        for name, ev in self.events:
-            if name == "spin" and ev == "long":
+        """GAMEOVER : SPIN maintenu = nouvelle partie ; sinon veille apres 60 s sans activite."""
+        for name, event in self.events:
+            if name == BTN_SPIN and event == EV_LONG:
                 self._new_game(now)
                 return
         if ticks_diff(now, self.last_activity) >= config.SLEEP_TIMEOUT_MS:
@@ -282,7 +327,7 @@ class App:
 
     def _do_error(self, now):
         """Ecran absent : on signale (anneau rouge, DEL, bips) et on reessaie."""
-        retry_now = any(n == "spin" and ev == "click" for n, ev in self.events)
+        retry_now = any(name == BTN_SPIN and event == EV_CLICK for name, event in self.events)
         if retry_now or ticks_diff(now, self.next_retry) >= 0:
             if self._try_init_screen():
                 self.enter(BOOT, now)
@@ -325,12 +370,14 @@ class App:
             self.recover(e)
 
     def run(self):
+        """Boucle infinie du programme."""
         while True:
             self.safe_step()
             sleep_ms(5)                                  # petit repos : pas une attente de tache
 
 
 def main():
+    """Point d'entree : cree l'application et la fait tourner."""
     App().run()
 
 

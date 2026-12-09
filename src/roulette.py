@@ -89,7 +89,10 @@ def max_spin_ms():
 
 
 class Game:
+    """Etat d'une partie : solde, jeton, mise choisie, historique. Aucun materiel ici."""
+
     def __init__(self):
+        """Cree une partie neuve (voir reset())."""
         self.balance = 0
         self.chip_index = 0
         self.bet_index = 0
@@ -108,19 +111,24 @@ class Game:
     # ----- choix du jeton et de la mise -----
     @property
     def chip(self):
+        """Valeur du jeton choisi (10, 25, 50 ou 100)."""
         return CHIPS[self.chip_index]
 
     def change_chip(self, step):
+        """Jeton suivant (+1) ou precedent (-1), en boucle."""
         self.chip_index = (self.chip_index + step) % len(CHIPS)
 
     def change_bet(self, step):
+        """Mise suivante (+1) ou precedente (-1) dans la liste BETS, en boucle."""
         self.bet_index = (self.bet_index + step) % len(BETS)
 
     @property
     def bet(self):
+        """Mise choisie : (type, index de case) ex: ("red", None) ou ("number", 12)."""
         return BETS[self.bet_index]
 
     def bet_name(self):
+        """Texte de la mise pour l'ecran : RED, BLACK, GREEN ou NUMBER 17."""
         kind, index = self.bet
         if kind == "red":
             return "RED"
@@ -180,6 +188,7 @@ class Game:
         return random.randrange(WHEEL_SIZE)
 
     def wins(self, index):
+        """Vrai si la mise gagne quand la bille s'arrete sur la case 'index'."""
         kind, bet_index = self.bet
         if kind == "number":
             return index == bet_index

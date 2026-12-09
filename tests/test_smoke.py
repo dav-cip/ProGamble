@@ -151,7 +151,7 @@ def test_menu_navigation():
     press(app, "next")
     assert app.game.chip == 25
     press(app, "select")
-    assert app.active_row == "bet"
+    assert app.active_row == M.ROW_BET
     press(app, "next")
     assert app.game.bet_name() == "BLACK"
     press(app, "prev", hold=1500)        # maintenu : repetition automatique

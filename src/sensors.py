@@ -12,7 +12,10 @@ import config
 
 
 class LightSensor:
+    """Photoresistance (ADC). Resultat dans self.percent (0 a 100) ; self.fault = capteur en panne."""
+
     def __init__(self, gpio, dark_raw=None, bright_raw=None):
+        """gpio : broche analogique. dark_raw / bright_raw : calibration (par defaut celle de config.py)."""
         self.adc = ADC(Pin(gpio))
         self.adc.atten(ADC.ATTN_11DB)          # plage de mesure ~0 a 3,3 V
         self.dark = config.LIGHT_RAW_DARK if dark_raw is None else dark_raw
@@ -33,6 +36,7 @@ class LightSensor:
         return total // config.LIGHT_OVERSAMPLE
 
     def update(self, now):
+        """Toutes les LIGHT_SAMPLE_MS : lit, valide (panne ?), filtre puis convertit en pourcentage."""
         if ticks_diff(now, self._next_sample) < 0:
             return
         self._next_sample = ticks_add(now, config.LIGHT_SAMPLE_MS)
@@ -68,7 +72,10 @@ class LightSensor:
 
 
 class PresenceSensor:
+    """Capteur de mouvement PIR (entree numerique 0/1) avec prechauffage et detection de blocage."""
+
     def __init__(self, gpio):
+        """gpio : broche du PIR. Le prechauffage commence maintenant."""
         self.pin = Pin(gpio, Pin.IN, Pin.PULL_DOWN)   # debranche -> lit 0 (pas de bruit)
         self._t0 = ticks_ms()
         self.warming_up = True     # le PIR donne n'importe quoi les ~30 premieres secondes
@@ -81,7 +88,13 @@ class PresenceSensor:
         """Vrai si on peut se fier au capteur."""
         return (not self.warming_up) and (not self.stuck)
 
+    @property
+    def present(self):
+        """Vrai si le PIR est fiable ET detecte un mouvement en ce moment."""
+        return self.usable and self.motion
+
     def update(self, now):
+        """Lit la broche du PIR ; detecte le prechauffage termine et un signal bloque a 1."""
         if self.warming_up:
             if ticks_diff(now, self._t0) < config.PIR_WARMUP_MS:
                 self.motion = False
