@@ -248,13 +248,15 @@ Tout est **non bloquant** : le programme utilise `ticks_ms()` / `ticks_diff()` e
 
 ## Fonctions principales
 
-- `main.py` : classe `App`, machine à états, `step()` (un tour de boucle) et `safe_step()` (tour protégé contre les erreurs).
+- `main.py` : classe `App`, machine à états (une méthode `_enter_xxx` pour l'entrée dans un état, une méthode `_do_xxx`
+  pour ce qui se passe pendant), `step()` (un tour de boucle) et `safe_step()` (tour protégé contre les erreurs).
 - `roulette.py` : la table `WHEEL` (24 cases), `Game` (mise, gains, historique), `color_of()` et le calcul des pas de la bille. Aucun matériel : testable sur PC.
 - `sensors.py` : `LightSensor` (moyenne de lectures, filtre exponentiel, calibration en %) et `PresenceSensor`
-  (préchauffage, détection de blocage).
-- `buttons.py` : anti-rebond, appui long et répétition automatique.
-- `leds.py` : `Ring` (animations par modes) et `StatusLed`. `sound.py` : `Buzzer` (mélodies en PWM).
-- `display.py` / `ili9341.py` : interface de jeu et pilote de l'écran.
+  (préchauffage, détection de blocage ; `present` = capteur fiable et mouvement détecté).
+- `buttons.py` : anti-rebond, appui long et répétition automatique ; noms des boutons (`BTN_*`) et des événements (`EV_*`).
+- `leds.py` : `Ring` (une méthode par mode d'animation) et `StatusLed`. `sound.py` : `Buzzer` (mélodies en PWM).
+- `display.py` / `ili9341.py` : interface de jeu (une méthode `draw_xxx` par zone ; positions, rangée active `ROW_*`
+  et types de message `MSG_*` nommés en haut du fichier) et pilote de l'écran.
 - `errors.py` : gestion des pannes (`FaultManager`).
 - `config.py` : toute la configuration (broches, réglages, durées) au même endroit.
 
@@ -274,7 +276,8 @@ reprise. Ils ne remplacent pas le test sur le montage réel.
 
 - Vidéo de secours (2 min max) : *à ajouter (lien ou fichier dans le dépôt)*.
 - Journal de contribution : [`docs/JOURNAL.md`](docs/JOURNAL.md).
-- Architecture du code (fichiers, états, trajet des données) : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- Architecture du code (fichiers, états, trajet des données, erreurs, où modifier quoi) :
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - Scénario de démonstration : [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Limites connues

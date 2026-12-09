@@ -8,6 +8,7 @@ Issue : *Améliorer la lisibilité du code et réduire la duplication*.
 - [x] `App.enter` découpée en `_enter_xxx`; `App._do_bet` découpée avec `_adjust_selection` et `_toggle_row`
 - [x] Texte centré de `display.py` regroupé dans `_centered_text`
 - [x] `docs/ARCHITECTURE.md` (fichiers, états, trajet des données, erreurs, où modifier quoi, constantes nommées)
+- [x] README (« Fonctions principales », lien vers l'architecture) et `docs/JOURNAL.md` mis à jour
 - [x] Noms clairs : `g` → `game`, `s` → `screen`, `t` → `tft`, `ev` → `event`
 - [x] Constantes `BTN_*` et `EV_*` dans `buttons.py`, utilisées dans `main.py`
 - [x] Positions de l'écran nommées en haut de `display.py`
