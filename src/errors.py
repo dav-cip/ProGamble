@@ -13,7 +13,10 @@ _LABELS = {FAULT_LIGHT: "LIGHT", FAULT_PIR: "PIR", FAULT_SCREEN: "SCREEN"}
 
 
 class FaultManager:
+    """Garde la liste des pannes actives (FAULT_LIGHT, FAULT_PIR, FAULT_SCREEN)."""
+
     def __init__(self):
+        """Aucune panne au depart."""
         self.active = []
 
     def update(self, code, is_faulty):
@@ -30,9 +33,11 @@ class FaultManager:
         return False
 
     def has(self, code):
+        """Vrai si cette panne est active."""
         return code in self.active
 
     def any(self):
+        """Vrai si au moins une panne est active."""
         return len(self.active) > 0
 
     def label(self):

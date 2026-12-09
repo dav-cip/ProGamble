@@ -39,69 +39,120 @@ _CHIP_STYLE = (
     (C_BLACK, C_GOLD),
 )
 
+# Rangee active : celle que PREV / NEXT modifient (le jeton ou la mise)
+ROW_CHIP, ROW_BET = "chip", "bet"
+
+# Types de message de la barre du bas (le type choisit les couleurs)
+MSG_INFO, MSG_SPIN, MSG_WIN, MSG_LOSE, MSG_WARN, MSG_ERROR = "info", "spin", "win", "lose", "warn", "error"
+
 # Messages : (fond, texte)
 _STATUS_STYLE = {
-    "info": (color565(60, 60, 60), C_WHITE),
-    "spin": (C_BLUE, C_WHITE),
-    "win": (color565(0, 170, 60), C_WHITE),
-    "lose": (C_RED, C_WHITE),
-    "warn": (C_ORANGE, C_BLACK),
-    "error": (color565(150, 0, 0), C_WHITE),
+    MSG_INFO: (color565(60, 60, 60), C_WHITE),
+    MSG_SPIN: (C_BLUE, C_WHITE),
+    MSG_WIN: (color565(0, 170, 60), C_WHITE),
+    MSG_LOSE: (C_RED, C_WHITE),
+    MSG_WARN: (C_ORANGE, C_BLACK),
+    MSG_ERROR: (color565(150, 0, 0), C_WHITE),
 }
 
-# ----- positions -----
+# ----- positions (en pixels) -----
+SCREEN_W = 320
+HEADER_H = 16                        # bandeau titre
+WARN_X, WARN_W = 230, 90             # zone d'avertissement, a droite du bandeau
+
+# Lignes (y du haut de chaque zone)
+Y_POINTS, Y_CHIPS, Y_BET, Y_BOTTOM, Y_STATUS = 20, 40, 63, 158, 216
+Y_SPLASH, SPLASH_H = 90, 60          # bande centrale de l'ecran de bienvenue
+
+# Solde et capteurs
+X_POINTS_LABEL, X_POINTS_VALUE = 6, 60
+X_ENV = 236                          # LUM et PIR (alignes a droite)
+
+# Rangees JETONS et MISE : etiquette a gauche, contenu a partir de X_ROW
+X_ROW_LABEL = 2
+X_ROW = 66
+CHIP_W, CHIP_H, CHIP_STEP = 56, 20, 62   # un jeton et l'espacement entre deux jetons
+BET_ROW_H = 20
+SWATCH_W, SWATCH_H = 22, 16          # pastille de couleur de la mise
+X_BET_NAME = 94
+X_BET_PAYS = 252                     # "PAYS Xn", a droite
+
+# Roue de 24 cases : 2 rangees de 12
 GRID_Y = 86
 GRID_X0 = 4                          # 12 colonnes x 26 px = 312 px (marge de 4 px de chaque cote)
 GRID_COLS = 12
 CELL_W, CELL_H = 26, 32
-Y_POINTS, Y_CHIPS, Y_BET, Y_BOTTOM, Y_STATUS = 20, 40, 63, 158, 216
+
+# Dernier tirage (grande case) et historique (petites cases)
+X_LAST, Y_LAST_BOX = 6, 168
+LAST_W, LAST_H = 72, 44
+X_HISTORY, Y_HISTORY = 90, 170
+HISTORY_COLS = 8
+HIST_W, HIST_H = 26, 20
+HIST_STEP_X, HIST_STEP_Y = 28, 22
+
+STATUS_H = 24                        # barre de message du bas
 
 
 class Backlight:
     """Retro-eclairage de l'ecran commande en PWM (sortie ANALOGIQUE/graduelle)."""
 
     def __init__(self, gpio):
+        """gpio : broche du retro-eclairage, ou None s'il est branche directement sur 3V3."""
         self.pwm = None
         if gpio is not None:
             self.pwm = PWM(Pin(gpio), freq=5000, duty_u16=65535)
 
     def set_percent(self, pct):
+        """Regle la luminosite de 0 a 100 % (rapport cyclique du PWM)."""
         if self.pwm is not None:
             pct = max(0, min(100, pct))
             self.pwm.duty_u16(int(pct * 65535 / 100))
 
 
 class Screen:
+    """Dessine toutes les parties de l'interface (une methode draw_xxx par zone de l'ecran)."""
+
     def __init__(self, tft):
+        """tft : le pilote ILI9341 deja initialise."""
         self.tft = tft
         self.sel = set()       # cases surlignees en jaune (la mise)
         self.ball = None       # case surlignee en blanc (la bille)
 
+    # ---------- outil commun ----------
+    def _centered_text(self, text, x, y, w, h, fg, bg, scale=1):
+        """Ecrit 'text' centre (horizontalement et verticalement) dans le rectangle x, y, w, h.
+        Une lettre mesure 8 x scale pixels."""
+        tw, th = len(text) * 8 * scale, 8 * scale
+        self.tft.text(text, x + (w - tw) // 2, y + (h - th) // 2, fg, bg, scale)
+
     # ---------- ecrans complets ----------
     def draw_splash(self):
-        t = self.tft
-        t.fill_screen(C_FELT)
-        t.fill_rect(0, 90, 320, 60, C_PANEL)
-        t.text("ESP32 ROULETTE", 48, 98, C_GOLD, C_PANEL, 2)
-        t.text("POINTS GAME", 80, 122, C_WHITE, C_PANEL, 2)
-        t.text("STARTING...", 120, 190, C_GREY, C_FELT, 1)
+        """Ecran de bienvenue (etat BOOT)."""
+        tft = self.tft
+        tft.fill_screen(C_FELT)
+        tft.fill_rect(0, Y_SPLASH, SCREEN_W, SPLASH_H, C_PANEL)
+        tft.text("ESP32 ROULETTE", 48, 98, C_GOLD, C_PANEL, 2)
+        tft.text("POINTS GAME", 80, 122, C_WHITE, C_PANEL, 2)
+        tft.text("STARTING...", 120, 190, C_GREY, C_FELT, 1)
 
     def draw_sleep(self):
-        t = self.tft
-        t.fill_screen(C_BLACK)
-        t.text("ESP32 ROULETTE", 48, 90, C_GOLD, C_BLACK, 2)
-        t.text("SLEEPING...", 80, 125, C_GREY, C_BLACK, 2)
-        t.text("MOVE OR PRESS A BUTTON", 68, 165, C_GREY, C_BLACK, 1)
+        """Ecran de veille (etat SLEEP)."""
+        tft = self.tft
+        tft.fill_screen(C_BLACK)
+        tft.text("ESP32 ROULETTE", 48, 90, C_GOLD, C_BLACK, 2)
+        tft.text("SLEEPING...", 80, 125, C_GREY, C_BLACK, 2)
+        tft.text("MOVE OR PRESS A BUTTON", 68, 165, C_GREY, C_BLACK, 1)
 
     def draw_all(self, game, active_row, light_pct, pir_text, warning):
         """Redessine tout l'ecran de jeu."""
-        t = self.tft
-        t.fill_screen(C_FELT)
+        tft = self.tft
+        tft.fill_screen(C_FELT)
         self.draw_header(warning)
         self.draw_points(game.balance)
         self.draw_env(light_pct, pir_text)
-        self.draw_chips(game.chip_index, active_row == "chip")
-        self.draw_bet(game, active_row == "bet")
+        self.draw_chips(game.chip_index, active_row == ROW_CHIP)
+        self.draw_bet(game, active_row == ROW_BET)
         self.sel = set()
         self.ball = None
         for n in range(WHEEL_SIZE):
@@ -112,55 +163,60 @@ class Screen:
 
     # ---------- bandeau ----------
     def draw_header(self, warning=""):
-        t = self.tft
-        t.fill_rect(0, 0, 320, 16, C_HEADER)
-        t.text("ESP32 ROULETTE - POINTS GAME", 4, 4, C_BLACK, C_HEADER, 1)
+        """Bandeau du haut : titre et avertissement de panne eventuel."""
+        tft = self.tft
+        tft.fill_rect(0, 0, SCREEN_W, HEADER_H, C_HEADER)
+        tft.text("ESP32 ROULETTE - POINTS GAME", 4, 4, C_BLACK, C_HEADER, 1)
         self.draw_warning(warning)
 
     def draw_warning(self, text):
-        t = self.tft
+        """Affiche (fond rouge) ou efface l'avertissement de panne a droite du bandeau."""
+        tft = self.tft
         if text:
-            t.fill_rect(230, 0, 90, 16, C_RED)
-            t.text(text, 232, 4, C_WHITE, C_RED, 1)
+            tft.fill_rect(WARN_X, 0, WARN_W, HEADER_H, C_RED)
+            tft.text(text, WARN_X + 2, 4, C_WHITE, C_RED, 1)
         else:
-            t.fill_rect(230, 0, 90, 16, C_HEADER)
+            tft.fill_rect(WARN_X, 0, WARN_W, HEADER_H, C_HEADER)
 
     # ---------- informations ----------
     def draw_points(self, balance):
-        t = self.tft
-        t.text("POINTS", 6, 24, C_WHITE, C_FELT, 1)
-        t.text("%-6d" % balance, 60, 20, C_GOLD, C_FELT, 2)
+        """Affiche le solde de points."""
+        tft = self.tft
+        tft.text("POINTS", X_POINTS_LABEL, Y_POINTS + 4, C_WHITE, C_FELT, 1)
+        tft.text("%-6d" % balance, X_POINTS_VALUE, Y_POINTS, C_GOLD, C_FELT, 2)
 
     def draw_env(self, light_pct, pir_text):
-        t = self.tft
+        """Affiche les deux capteurs : LUM (photoresistance, %) et PIR (WAIT/BAD/ON/OFF)."""
+        tft = self.tft
         lum = "--" if light_pct is None else "%d" % light_pct
-        t.text("LUM %3s%%" % lum, 236, 20, C_GREY, C_FELT, 1)
-        t.text("PIR %-4s" % pir_text, 236, 29, C_GREY, C_FELT, 1)
+        tft.text("LUM %3s%%" % lum, X_ENV, Y_POINTS, C_GREY, C_FELT, 1)
+        tft.text("PIR %-4s" % pir_text, X_ENV, Y_POINTS + 9, C_GREY, C_FELT, 1)
 
     # ---------- jetons et mise ----------
     def draw_chips(self, chip_index, active):
-        t = self.tft
+        """Rangee des 4 jetons ; le jeton choisi est encadre, '>' marque la rangee active."""
+        tft = self.tft
         label_color = C_GOLD if active else C_GREY
-        t.text(">CHIP" if active else " CHIP", 2, 46, label_color, C_FELT, 1)
+        tft.text(">CHIP" if active else " CHIP", X_ROW_LABEL, Y_CHIPS + 6, label_color, C_FELT, 1)
         for i, value in enumerate(config.CHIPS):
-            x = 66 + i * 62
+            x = X_ROW + i * CHIP_STEP
             bg, fg = _CHIP_STYLE[i]
-            t.fill_rect(x - 2, Y_CHIPS - 1, 60, 22, C_FELT)     # efface l'ancien cadre
-            t.fill_rect(x, Y_CHIPS, 56, 20, bg)
-            txt = str(value)
-            t.text(txt, x + (56 - len(txt) * 16) // 2, Y_CHIPS + 2, fg, bg, 2)
+            tft.fill_rect(x - 2, Y_CHIPS - 1, CHIP_W + 4, CHIP_H + 2, C_FELT)   # efface l'ancien cadre
+            tft.fill_rect(x, Y_CHIPS, CHIP_W, CHIP_H, bg)
+            self._centered_text(str(value), x, Y_CHIPS, CHIP_W, CHIP_H, fg, bg, 2)
             if i == chip_index:
-                t.rect(x - 2, Y_CHIPS - 1, 60, 22, C_GOLD if active else C_WHITE, 2)
+                tft.rect(x - 2, Y_CHIPS - 1, CHIP_W + 4, CHIP_H + 2, C_GOLD if active else C_WHITE, 2)
 
     def draw_bet(self, game, active):
-        t = self.tft
-        t.fill_rect(0, Y_BET, 320, 20, C_FELT)
-        t.text(">BET" if active else " BET", 2, Y_BET + 6, C_GOLD if active else C_GREY, C_FELT, 1)
+        """Rangee de la mise : pastille de couleur, nom de la mise et multiplicateur."""
+        tft = self.tft
+        tft.fill_rect(0, Y_BET, SCREEN_W, BET_ROW_H, C_FELT)
+        tft.text(">BET" if active else " BET", X_ROW_LABEL, Y_BET + 6, C_GOLD if active else C_GREY, C_FELT, 1)
         swatch = _CELL_COLORS[game.bet_color()]
-        t.fill_rect(66, Y_BET + 1, 22, 16, swatch)
-        t.rect(66, Y_BET + 1, 22, 16, C_WHITE, 1)
-        t.text(game.bet_name(), 94, Y_BET + 1, C_WHITE, C_FELT, 2)
-        t.text("PAYS X%d" % game.multiplier(), 252, Y_BET + 6, C_GREY, C_FELT, 1)
+        tft.fill_rect(X_ROW, Y_BET + 1, SWATCH_W, SWATCH_H, swatch)
+        tft.rect(X_ROW, Y_BET + 1, SWATCH_W, SWATCH_H, C_WHITE, 1)
+        tft.text(game.bet_name(), X_BET_NAME, Y_BET + 1, C_WHITE, C_FELT, 2)
+        tft.text("PAYS X%d" % game.multiplier(), X_BET_PAYS, Y_BET + 6, C_GREY, C_FELT, 1)
 
     # ---------- grille ----------
     def _geometry(self, i):
@@ -173,18 +229,17 @@ class Screen:
         return GRID_X0 + col * CELL_W, GRID_Y + row * CELL_H, CELL_W, CELL_H
 
     def draw_cell(self, n):
-        t = self.tft
+        """Dessine la case n de la roue (couleur, etiquette, cadre blanc = bille, jaune = mise)."""
+        tft = self.tft
         x, y, w, h = self._geometry(n)
         color = _CELL_COLORS[color_of(n)]
-        t.fill_rect(x, y, w, h, C_FELT)
-        t.fill_rect(x + 1, y + 1, w - 2, h - 2, color)
-        label = label_of(n)
-        tw, th = len(label) * 8, 8
-        t.text(label, x + (w - tw) // 2, y + (h - th) // 2, C_WHITE, color, 1)
+        tft.fill_rect(x, y, w, h, C_FELT)
+        tft.fill_rect(x + 1, y + 1, w - 2, h - 2, color)
+        self._centered_text(label_of(n), x, y, w, h, C_WHITE, color)
         if n == self.ball:
-            t.rect(x, y, w, h, C_WHITE, 2)
+            tft.rect(x, y, w, h, C_WHITE, 2)
         elif n in self.sel:
-            t.rect(x, y, w, h, C_GOLD, 2)
+            tft.rect(x, y, w, h, C_GOLD, 2)
 
     def set_selection(self, cells):
         """Surligne en jaune les cases de la mise."""
@@ -205,39 +260,38 @@ class Screen:
 
     # ---------- resultat et historique ----------
     def draw_last_result(self, number):
-        t = self.tft
-        t.text("LAST", 6, Y_BOTTOM, C_WHITE, C_FELT, 1)
+        """Grande case du dernier tirage (None = pas encore de tirage)."""
+        tft = self.tft
+        tft.text("LAST", X_LAST, Y_BOTTOM, C_WHITE, C_FELT, 1)
         if number is None:
-            t.fill_rect(6, 168, 72, 44, C_PANEL)
-            t.text("--", 6 + 12, 168 + 10, C_GREY, C_PANEL, 3)
+            tft.fill_rect(X_LAST, Y_LAST_BOX, LAST_W, LAST_H, C_PANEL)
+            tft.text("--", X_LAST + 12, Y_LAST_BOX + 10, C_GREY, C_PANEL, 3)
             return
         color = _CELL_COLORS[color_of(number)]
-        t.fill_rect(6, 168, 72, 44, color)
-        txt = label_of(number)
-        t.text(txt, 6 + (72 - len(txt) * 24) // 2, 168 + 10, C_WHITE, color, 3)
+        tft.fill_rect(X_LAST, Y_LAST_BOX, LAST_W, LAST_H, color)
+        self._centered_text(label_of(number), X_LAST, Y_LAST_BOX, LAST_W, LAST_H, C_WHITE, color, 3)
 
     def draw_history(self, history):
-        t = self.tft
-        t.text("HISTORY", 90, Y_BOTTOM, C_WHITE, C_FELT, 1)
+        """Petites cases des derniers tirages (le plus recent en premier, 8 par rangee)."""
+        tft = self.tft
+        tft.text("HISTORY", X_HISTORY, Y_BOTTOM, C_WHITE, C_FELT, 1)
         for i in range(config.HISTORY_SIZE):
-            x = 90 + (i % 8) * 28
-            y = 170 + (i // 8) * 22
+            x = X_HISTORY + (i % HISTORY_COLS) * HIST_STEP_X
+            y = Y_HISTORY + (i // HISTORY_COLS) * HIST_STEP_Y
             if i < len(history):
                 n = history[i]
                 color = _CELL_COLORS[color_of(n)]
-                t.fill_rect(x, y, 26, 20, color)
-                txt = label_of(n)
-                t.text(txt, x + (26 - len(txt) * 8) // 2, y + 6, C_WHITE, color, 1)
+                tft.fill_rect(x, y, HIST_W, HIST_H, color)
+                self._centered_text(label_of(n), x, y, HIST_W, HIST_H, C_WHITE, color)
             else:
-                t.fill_rect(x, y, 26, 20, C_PANEL)
+                tft.fill_rect(x, y, HIST_W, HIST_H, C_PANEL)
 
     # ---------- message ----------
-    def draw_status(self, text, kind="info"):
-        t = self.tft
+    def draw_status(self, text, kind=MSG_INFO):
+        """Barre de message du bas (20 caracteres max) ; 'kind' (MSG_xxx) choisit les couleurs."""
         bg, fg = _STATUS_STYLE[kind]
-        t.fill_rect(0, Y_STATUS, 320, 24, bg)
-        text = text[:20]
-        t.text(text, (320 - len(text) * 16) // 2, Y_STATUS + 4, fg, bg, 2)
+        self.tft.fill_rect(0, Y_STATUS, SCREEN_W, STATUS_H, bg)
+        self._centered_text(text[:20], 0, Y_STATUS, SCREEN_W, STATUS_H, fg, bg, 2)
 
 
 def create_screen():
