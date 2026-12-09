@@ -22,6 +22,7 @@ class Buzzer:
     """Buzzer passif en PWM : la frequence donne la note, le rapport cyclique donne le volume."""
 
     def __init__(self, gpio):
+        """gpio : broche du buzzer. Il demarre silencieux, volume au maximum."""
         self.pwm = PWM(Pin(gpio), freq=1000, duty_u16=0)
         self.volume = 1.0          # 0.0 a 1.0
         self._seq = ()

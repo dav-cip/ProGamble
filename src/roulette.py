@@ -92,6 +92,7 @@ class Game:
     """Etat d'une partie : solde, jeton, mise choisie, historique. Aucun materiel ici."""
 
     def __init__(self):
+        """Cree une partie neuve (voir reset())."""
         self.balance = 0
         self.chip_index = 0
         self.bet_index = 0

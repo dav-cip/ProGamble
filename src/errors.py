@@ -16,6 +16,7 @@ class FaultManager:
     """Garde la liste des pannes actives (FAULT_LIGHT, FAULT_PIR, FAULT_SCREEN)."""
 
     def __init__(self):
+        """Aucune panne au depart."""
         self.active = []
 
     def update(self, code, is_faulty):

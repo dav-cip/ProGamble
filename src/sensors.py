@@ -15,6 +15,7 @@ class LightSensor:
     """Photoresistance (ADC). Resultat dans self.percent (0 a 100) ; self.fault = capteur en panne."""
 
     def __init__(self, gpio, dark_raw=None, bright_raw=None):
+        """gpio : broche analogique. dark_raw / bright_raw : calibration (par defaut celle de config.py)."""
         self.adc = ADC(Pin(gpio))
         self.adc.atten(ADC.ATTN_11DB)          # plage de mesure ~0 a 3,3 V
         self.dark = config.LIGHT_RAW_DARK if dark_raw is None else dark_raw
@@ -74,6 +75,7 @@ class PresenceSensor:
     """Capteur de mouvement PIR (entree numerique 0/1) avec prechauffage et detection de blocage."""
 
     def __init__(self, gpio):
+        """gpio : broche du PIR. Le prechauffage commence maintenant."""
         self.pin = Pin(gpio, Pin.IN, Pin.PULL_DOWN)   # debranche -> lit 0 (pas de bruit)
         self._t0 = ticks_ms()
         self.warming_up = True     # le PIR donne n'importe quoi les ~30 premieres secondes

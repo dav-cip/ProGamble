@@ -39,14 +39,20 @@ _CHIP_STYLE = (
     (C_BLACK, C_GOLD),
 )
 
+# Rangee active : celle que PREV / NEXT modifient (le jeton ou la mise)
+ROW_CHIP, ROW_BET = "chip", "bet"
+
+# Types de message de la barre du bas (le type choisit les couleurs)
+MSG_INFO, MSG_SPIN, MSG_WIN, MSG_LOSE, MSG_WARN, MSG_ERROR = "info", "spin", "win", "lose", "warn", "error"
+
 # Messages : (fond, texte)
 _STATUS_STYLE = {
-    "info": (color565(60, 60, 60), C_WHITE),
-    "spin": (C_BLUE, C_WHITE),
-    "win": (color565(0, 170, 60), C_WHITE),
-    "lose": (C_RED, C_WHITE),
-    "warn": (C_ORANGE, C_BLACK),
-    "error": (color565(150, 0, 0), C_WHITE),
+    MSG_INFO: (color565(60, 60, 60), C_WHITE),
+    MSG_SPIN: (C_BLUE, C_WHITE),
+    MSG_WIN: (color565(0, 170, 60), C_WHITE),
+    MSG_LOSE: (C_RED, C_WHITE),
+    MSG_WARN: (C_ORANGE, C_BLACK),
+    MSG_ERROR: (color565(150, 0, 0), C_WHITE),
 }
 
 # ----- positions (en pixels) -----
@@ -92,6 +98,7 @@ class Backlight:
     """Retro-eclairage de l'ecran commande en PWM (sortie ANALOGIQUE/graduelle)."""
 
     def __init__(self, gpio):
+        """gpio : broche du retro-eclairage, ou None s'il est branche directement sur 3V3."""
         self.pwm = None
         if gpio is not None:
             self.pwm = PWM(Pin(gpio), freq=5000, duty_u16=65535)
@@ -107,6 +114,7 @@ class Screen:
     """Dessine toutes les parties de l'interface (une methode draw_xxx par zone de l'ecran)."""
 
     def __init__(self, tft):
+        """tft : le pilote ILI9341 deja initialise."""
         self.tft = tft
         self.sel = set()       # cases surlignees en jaune (la mise)
         self.ball = None       # case surlignee en blanc (la bille)
@@ -143,8 +151,8 @@ class Screen:
         self.draw_header(warning)
         self.draw_points(game.balance)
         self.draw_env(light_pct, pir_text)
-        self.draw_chips(game.chip_index, active_row == "chip")
-        self.draw_bet(game, active_row == "bet")
+        self.draw_chips(game.chip_index, active_row == ROW_CHIP)
+        self.draw_bet(game, active_row == ROW_BET)
         self.sel = set()
         self.ball = None
         for n in range(WHEEL_SIZE):
@@ -279,8 +287,8 @@ class Screen:
                 tft.fill_rect(x, y, HIST_W, HIST_H, C_PANEL)
 
     # ---------- message ----------
-    def draw_status(self, text, kind="info"):
-        """Barre de message du bas (20 caracteres max) ; 'kind' choisit les couleurs."""
+    def draw_status(self, text, kind=MSG_INFO):
+        """Barre de message du bas (20 caracteres max) ; 'kind' (MSG_xxx) choisit les couleurs."""
         bg, fg = _STATUS_STYLE[kind]
         self.tft.fill_rect(0, Y_STATUS, SCREEN_W, STATUS_H, bg)
         self._centered_text(text[:20], 0, Y_STATUS, SCREEN_W, STATUS_H, fg, bg, 2)

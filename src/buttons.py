@@ -26,6 +26,7 @@ class Button:
     """Un bouton : anti-rebond et detection de l'appui court, de l'appui long et de la repetition."""
 
     def __init__(self, gpio):
+        """gpio : broche du bouton (branche vers GND, PULL_UP interne)."""
         self.pin = Pin(gpio, Pin.IN, Pin.PULL_UP)
         self.raw = False           # etat lu a l'instant (True = appuye)
         self.stable = False        # etat confirme apres anti-rebond
@@ -74,6 +75,7 @@ class ButtonPad:
     """Regroupe les 4 boutons : poll() retourne une liste de (nom, evenement)."""
 
     def __init__(self):
+        """Cree les 4 boutons avec les broches PIN_BTN_xxx de config.py."""
         self.buttons = {
             BTN_PREV: Button(config.PIN_BTN_PREV),
             BTN_NEXT: Button(config.PIN_BTN_NEXT),
@@ -82,7 +84,7 @@ class ButtonPad:
         }
 
     def poll(self, now):
-        """Lit les 4 boutons et retourne tous leurs evenements, ex: [("spin", "press")]."""
+        """Lit les 4 boutons et retourne tous leurs evenements, ex: [(BTN_SPIN, EV_PRESS)]."""
         out = []
         for name, button in self.buttons.items():
             for event in button.update(now):

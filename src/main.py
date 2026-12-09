@@ -29,7 +29,8 @@ from sensors import LightSensor, PresenceSensor
 from leds import Ring, StatusLed
 from sound import Buzzer
 from errors import FaultManager, FAULT_LIGHT, FAULT_PIR, FAULT_SCREEN
-from display import Backlight, create_screen
+from display import (Backlight, create_screen, ROW_CHIP, ROW_BET,
+                     MSG_INFO, MSG_SPIN, MSG_WIN, MSG_LOSE, MSG_WARN, MSG_ERROR)
 
 BOOT, SLEEP, BET, SPIN, RESULT, GAMEOVER, ERROR = range(7)
 
@@ -38,6 +39,7 @@ class App:
     """Le programme complet : possede tous les capteurs, sorties et l'etat courant du jeu."""
 
     def __init__(self):
+        """Cree le materiel et la partie, essaie l'ecran puis demarre en BOOT (ou ERROR sans ecran)."""
         self.faults = FaultManager()
         self.game = Game()
         self.buzzer = Buzzer(config.PIN_BUZZER)
@@ -49,7 +51,7 @@ class App:
         self.backlight = Backlight(config.PIN_TFT_BL)
         self.screen = None
         self.events = []
-        self.active_row = "chip"          # "chip" ou "bet" : ce que PREV/NEXT modifient
+        self.active_row = ROW_CHIP        # ROW_CHIP ou ROW_BET : ce que PREV/NEXT modifient
         self.full_redraw = True
         self.shown_warning = ""
         self.last_activity = ticks_ms()
@@ -123,7 +125,7 @@ class App:
         else:                                     # retour d'un tour : seulement ce qui change
             screen.set_ball(None)
             screen.draw_points(game.balance)
-        screen.draw_status("PRESS SPIN", "info")
+        screen.draw_status("PRESS SPIN", MSG_INFO)
 
     def _enter_spin(self, now):
         """Debut d'un tour : tirage, calcul du nombre de pas, depart de la bille."""
@@ -137,7 +139,7 @@ class App:
         screen.set_ball(self.ball_pos)
         self.led.blink(120)
         screen.draw_points(game.balance)
-        screen.draw_status("SPINNING...", "spin")
+        screen.draw_status("SPINNING...", MSG_SPIN)
 
     def _enter_result(self, now):
         """Fin d'un tour : calcul du gain, affichage, son et DEL selon gagne / perdu."""
@@ -149,11 +151,11 @@ class App:
         screen.draw_points(game.balance)
         self.ring.set_mode(leds.RESULT, now, leds.WHEEL_COLORS[color_of(self.result)], won)
         if won:
-            screen.draw_status("WIN +%d" % net, "win")
+            screen.draw_status("WIN +%d" % net, MSG_WIN)
             self.buzzer.play(sound.WIN)
             self.led.on(3000, now)                # DEL d'etat allumee 3 s
         else:
-            screen.draw_status("LOSE %d" % net, "lose")
+            screen.draw_status("LOSE %d" % net, MSG_LOSE)
             self.buzzer.play(sound.LOSE)
             self.led.off()
 
@@ -162,7 +164,7 @@ class App:
         self.ring.set_mode(leds.ERROR, now)
         self.led.blink(1000)
         self.buzzer.play(sound.GAME_OVER)
-        self.screen.draw_status("GAME OVER-HOLD SPIN", "error")
+        self.screen.draw_status("GAME OVER-HOLD SPIN", MSG_ERROR)
 
     def _enter_error(self, now):
         """Ecran absent : signaux sans ecran (anneau, DEL, buzzer), puis nouvelle tentative."""
@@ -245,13 +247,13 @@ class App:
         self.game.reset()
         self.full_redraw = True
         self.enter(BET, now)
-        self.screen.draw_status("NEW GAME", "info")
+        self.screen.draw_status("NEW GAME", MSG_INFO)
 
     def _adjust_selection(self, name, event):
         """PREV / NEXT : change le jeton ou la mise, selon la rangee active (self.active_row)."""
         game, screen = self.game, self.screen
         step = -1 if name == BTN_PREV else 1
-        if self.active_row == "chip":
+        if self.active_row == ROW_CHIP:
             game.change_chip(step)
             screen.draw_chips(game.chip_index, True)
         else:
@@ -264,9 +266,9 @@ class App:
     def _toggle_row(self):
         """SELECT : alterne entre la rangee des jetons et la rangee de la mise."""
         screen = self.screen
-        self.active_row = "bet" if self.active_row == "chip" else "chip"
-        screen.draw_chips(self.game.chip_index, self.active_row == "chip")
-        screen.draw_bet(self.game, self.active_row == "bet")
+        self.active_row = ROW_BET if self.active_row == ROW_CHIP else ROW_CHIP
+        screen.draw_chips(self.game.chip_index, self.active_row == ROW_CHIP)
+        screen.draw_bet(self.game, self.active_row == ROW_BET)
         self.buzzer.play(sound.CLICK)
 
     def _do_bet(self, now):
@@ -281,7 +283,7 @@ class App:
                 if game.start_spin():
                     self.enter(SPIN, now)
                     return
-                screen.draw_status("NOT ENOUGH POINTS", "warn")      # mise > solde : refusee
+                screen.draw_status("NOT ENOUGH POINTS", MSG_WARN)    # mise > solde : refusee
                 self.buzzer.play(sound.ERROR)
             elif name == BTN_SPIN and event == EV_LONG:
                 self._new_game(now)                              # reinitialisation locale

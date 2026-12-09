@@ -17,6 +17,7 @@ READ_BAUD = 1_000_000           # tres lent : la lecture marche meme avec de lon
 
 
 def hexs(data):
+    """Octets -> texte hexadecimal lisible, ex: bytes((0x93, 0x41)) -> "93 41"."""
     return " ".join("%02X" % b for b in data)
 
 

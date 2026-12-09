@@ -21,7 +21,8 @@ class ILI9341:
     """Pilote de l'ecran : envoie des commandes et des pixels par SPI."""
 
     def __init__(self, spi, cs, dc, rst=None, madctl=0x28, check_id=True):
-        # spi, cs, dc, rst : objets machine.SPI / machine.Pin deja crees
+        """spi, cs, dc, rst : objets machine.SPI / machine.Pin deja crees. Initialise l'ecran
+        et leve OSError s'il ne repond pas (quand check_id est True)."""
         self.spi = spi
         self.cs = cs
         self.dc = dc

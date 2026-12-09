@@ -25,6 +25,7 @@ class Ring:
     """Anneau de 24 DEL WS2812B. Un MODE (set_mode) decide de l'animation ; update() la joue."""
 
     def __init__(self, gpio):
+        """gpio : broche DIN de l'anneau. L'anneau demarre eteint (mode OFF)."""
         self.np = neopixel.NeoPixel(Pin(gpio, Pin.OUT), config.RING_COUNT)
         self.n = config.RING_COUNT
         self.brightness = 1.0
@@ -78,6 +79,7 @@ class Ring:
 
     # ----- une methode par mode : dessine UNE image et retourne l'attente (ms) avant la suivante -----
     def _frame_off(self, now):
+        """Eteint : toutes les DEL noires."""
         self._fill(_BLACK)
         return 1000
 
@@ -143,6 +145,7 @@ class StatusLed:
     """DEL d'etat : sortie NUMERIQUE tout ou rien (allumee, eteinte ou clignotante)."""
 
     def __init__(self, gpio):
+        """gpio : broche de la DEL. Elle demarre eteinte."""
         self.pin = Pin(gpio, Pin.OUT, value=0)
         self._period = 0           # 0 = pas de clignotement
         self._until = None         # fin d'un allumage temporaire
