@@ -272,8 +272,9 @@ reprise. Ils ne remplacent pas le test sur le montage réel.
 
 ## Remise
 
-- Vidéo de secours (2 min max) : fichier dans le dépot.
+- Vidéo de secours (2 min max) : *à ajouter (lien ou fichier dans le dépôt)*.
 - Journal de contribution : [`docs/JOURNAL.md`](docs/JOURNAL.md).
+- Architecture du code (fichiers, états, trajet des données) : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - Scénario de démonstration : [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Limites connues
