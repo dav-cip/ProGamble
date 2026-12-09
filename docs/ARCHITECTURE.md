@@ -10,14 +10,19 @@ Guide de lecture du projet : quel fichier fait quoi, et comment une donnée voya
 | `main.py` | Le chef d'orchestre | Classe `App` : machine à états, boucle principale, gestion des erreurs |
 | `roulette.py` | Règles du jeu (aucun matériel) | Roue de 24 cases, mises, gains, calcul de l'animation de la bille |
 | `sensors.py` | Les 2 capteurs | `LightSensor` (analogique), `PresenceSensor` (numérique) |
-| `buttons.py` | Les 4 boutons | Anti-rebond, appui court / long, répétition |
+| `buttons.py` | Les 4 boutons | Anti-rebond, appui court / long, répétition ; noms `BTN_*` (boutons) et `EV_*` (événements) |
 | `leds.py` | Sorties lumineuses | `Ring` (anneau WS2812B, un mode = une animation), `StatusLed` (marche/arrêt) |
 | `sound.py` | Sortie sonore | `Buzzer` (PWM), mélodies |
-| `display.py` | Interface de l'écran | `Screen` (une méthode `draw_xxx` par zone), `Backlight` (PWM) |
+| `display.py` | Interface de l'écran | `Screen` (une méthode `draw_xxx` par zone), `Backlight` (PWM), positions nommées, `ROW_*` et `MSG_*` |
 | `ili9341.py` | Pilote de l'écran | Commandes SPI, rectangles, texte |
 | `errors.py` | Liste des pannes | `FaultManager` |
 
 Autres dossiers : `tests/` (tests sur PC avec faux matériel), `tools/` (calibration, diagnostic de l'écran), `docs/`.
+
+**Constantes nommées** : les valeurs utilisées à plusieurs endroits ont un nom. Les boutons et leurs événements
+s'appellent `BTN_*` et `EV_*` (`buttons.py`) : on écrit `(BTN_SPIN, EV_CLICK)` et non `("spin", "click")`. Dans
+`display.py`, les zones de l'écran de jeu ont des positions nommées (`Y_POINTS`, `X_ROW`, `CELL_W`…), la rangée active
+vaut `ROW_CHIP` ou `ROW_BET`, et le type d'un message (`MSG_INFO`, `MSG_WIN`, `MSG_LOSE`…) choisit ses couleurs.
 
 ## 2. Le principe : aucune attente bloquante
 
@@ -52,7 +57,7 @@ Pour attendre sans bloquer, chaque objet garde l'heure à laquelle il doit agir 
 
 **Présence (entrée numérique)** : PIR → `Pin.value()` (0 ou 1) → `PresenceSensor.present` (fiable ET mouvement) → `App.last_activity` → après `SLEEP_TIMEOUT_MS` sans activité : SLEEP ; un mouvement réveille.
 
-**Boutons (entrées numériques)** : `Pin` en `PULL_UP` (0 = appuyé) → anti-rebond → événements `("spin", "click")` → `_do_xxx` de l'état courant.
+**Boutons (entrées numériques)** : `Pin` en `PULL_UP` (0 = appuyé) → anti-rebond → événements `(BTN_SPIN, EV_CLICK)` → `_do_xxx` de l'état courant.
 
 **Une partie** : SPIN lance `Game.draw_number()` (case de 0 à 23) → `spin_steps()` donne le nombre de pas pour s'arrêter exactement sur cette case → `_do_spin()` avance la bille d'une case à la fois, en même temps sur l'écran et sur l'anneau.
 
@@ -78,3 +83,6 @@ Pour attendre sans bloquer, chaque objet garde l'heure à laquelle il doit agir 
 | Une mélodie | Les tuples en haut de `sound.py` (fréquence en Hz, durée en ms) |
 | Les gains | `MULT_COLOR`, `MULT_GREEN`, `MULT_NUMBER` dans `roulette.py` |
 | L'ordre des cases | Le tuple `WHEEL` dans `roulette.py` |
+| La place d'une zone de l'écran | Les positions (`X_xxx`, `Y_xxx`, `xxx_W`, `xxx_H`) en haut de `display.py` |
+| Les couleurs d'un message | `_STATUS_STYLE` dans `display.py` (une entrée par type `MSG_xxx`) |
+| Ce que fait un bouton | Le `_do_xxx` de l'état concerné dans `main.py` (avec `BTN_xxx` et `EV_xxx`) |
