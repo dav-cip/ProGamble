@@ -17,6 +17,8 @@ import config
 
 
 class Button:
+    """Un bouton : anti-rebond et detection de l'appui court, de l'appui long et de la repetition."""
+
     def __init__(self, gpio):
         self.pin = Pin(gpio, Pin.IN, Pin.PULL_UP)
         self.raw = False           # etat lu a l'instant (True = appuye)
@@ -33,6 +35,8 @@ class Button:
             self.muted = True
 
     def update(self, now):
+        """Lit le bouton et retourne la liste des evenements apparus (voir le haut du fichier).
+        Anti-rebond : un changement n'est accepte que s'il dure DEBOUNCE_MS."""
         events = []
         raw = self.pin.value() == 0
         if raw != self.raw:                       # l'etat vient de bouger : on repart le chrono
@@ -72,6 +76,7 @@ class ButtonPad:
         }
 
     def poll(self, now):
+        """Lit les 4 boutons et retourne tous leurs evenements, ex: [("spin", "press")]."""
         out = []
         for name, button in self.buttons.items():
             for ev in button.update(now):

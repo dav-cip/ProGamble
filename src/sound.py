@@ -19,6 +19,8 @@ GAME_OVER = ((330, 250), (294, 250), (262, 250), (196, 600))
 
 
 class Buzzer:
+    """Buzzer passif en PWM : la frequence donne la note, le rapport cyclique donne le volume."""
+
     def __init__(self, gpio):
         self.pwm = PWM(Pin(gpio), freq=1000, duty_u16=0)
         self.volume = 1.0          # 0.0 a 1.0
@@ -28,9 +30,11 @@ class Buzzer:
         self.playing = False
 
     def set_volume(self, volume):
+        """Regle le volume (0.15 a 1.0), selon la lumiere ambiante."""
         self.volume = max(0.15, min(1.0, volume))
 
     def _start_note(self, now):
+        """Joue la note courante de la melodie et note l'heure de sa fin."""
         freq, ms = self._seq[self._idx]
         if freq > 0:
             self.pwm.freq(freq)
@@ -47,10 +51,12 @@ class Buzzer:
         self._start_note(ticks_ms())
 
     def stop(self):
+        """Coupe le son."""
         self.pwm.duty_u16(0)
         self.playing = False
 
     def update(self, now):
+        """Passe a la note suivante quand la note courante est finie (ne bloque jamais)."""
         if not self.playing or ticks_diff(now, self._until) < 0:
             return
         self._idx += 1
