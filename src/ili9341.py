@@ -18,6 +18,8 @@ def color565(r, g, b):
 
 
 class ILI9341:
+    """Pilote de l'ecran : envoie des commandes et des pixels par SPI."""
+
     def __init__(self, spi, cs, dc, rst=None, madctl=0x28, check_id=True):
         # spi, cs, dc, rst : objets machine.SPI / machine.Pin deja crees
         self.spi = spi
@@ -37,6 +39,7 @@ class ILI9341:
 
     # ---------- communication bas niveau ----------
     def _cmd(self, cmd, data=None):
+        """Envoie un octet de commande (DC = 0) puis ses donnees eventuelles (DC = 1)."""
         self.cs.value(0)
         self.dc.value(0)
         self.spi.write(bytes((cmd,)))
@@ -46,6 +49,7 @@ class ILI9341:
         self.cs.value(1)
 
     def _reset(self):
+        """Redemarre l'ecran (broche RST, ou commande logicielle 0x01 s'il n'y a pas de RST)."""
         if self.rst is not None:
             self.rst.value(1)
             time.sleep_ms(10)
@@ -87,6 +91,7 @@ class ILI9341:
             raise OSError("Ecran ILI9341 absent (aucune reponse)")
 
     def _init_display(self):
+        """Envoie la sequence d'initialisation du fabricant, puis sort de veille et allume."""
         init = (
             (0xCF, b"\x00\xC1\x30"),
             (0xED, b"\x64\x03\x12\x81"),
@@ -116,11 +121,13 @@ class ILI9341:
 
     # ---------- dessin ----------
     def _window(self, x0, y0, x1, y1):
+        """Choisit la zone de l'ecran ou les prochains pixels seront ecrits."""
         self._cmd(0x2A, bytes((x0 >> 8, x0 & 0xFF, x1 >> 8, x1 & 0xFF)))
         self._cmd(0x2B, bytes((y0 >> 8, y0 & 0xFF, y1 >> 8, y1 & 0xFF)))
         self._cmd(0x2C)
 
     def fill_rect(self, x, y, w, h, color):
+        """Rectangle plein (en morceaux de 512 pixels pour limiter la memoire)."""
         # on coupe ce qui depasse de l'ecran
         if x < 0:
             w += x
@@ -151,6 +158,7 @@ class ILI9341:
         self.cs.value(1)
 
     def fill_screen(self, color):
+        """Remplit tout l'ecran d'une couleur."""
         self.fill_rect(0, 0, self.width, self.height, color)
 
     def rect(self, x, y, w, h, color, thick=1):
