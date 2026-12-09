@@ -15,6 +15,12 @@ from machine import Pin
 from time import ticks_ms, ticks_diff, ticks_add
 import config
 
+# Noms des boutons (utilises dans les evenements, ex: (BTN_SPIN, EV_CLICK))
+BTN_PREV, BTN_NEXT, BTN_SELECT, BTN_SPIN = "prev", "next", "select", "spin"
+
+# Noms des evenements produits par Button.update() (voir la liste en haut du fichier)
+EV_PRESS, EV_RELEASE, EV_CLICK, EV_LONG, EV_REPEAT = "press", "release", "click", "long", "repeat"
+
 
 class Button:
     """Un bouton : anti-rebond et detection de l'appui court, de l'appui long et de la repetition."""
@@ -48,19 +54,19 @@ class Button:
                 self.pressed_at = now
                 self.long_sent = False
                 self.next_repeat = ticks_add(now, config.REPEAT_DELAY_MS)
-                events.append("press")
+                events.append(EV_PRESS)
             else:
-                events.append("release")
+                events.append(EV_RELEASE)
                 if not self.long_sent and not self.muted:
-                    events.append("click")
+                    events.append(EV_CLICK)
                 self.muted = False
         elif self.stable and not self.muted:      # bouton maintenu
             if not self.long_sent and ticks_diff(now, self.pressed_at) >= config.LONG_PRESS_MS:
                 self.long_sent = True
-                events.append("long")
+                events.append(EV_LONG)
             if ticks_diff(now, self.next_repeat) >= 0:
                 self.next_repeat = ticks_add(now, config.REPEAT_MS)
-                events.append("repeat")
+                events.append(EV_REPEAT)
         return events
 
 
@@ -69,18 +75,18 @@ class ButtonPad:
 
     def __init__(self):
         self.buttons = {
-            "prev": Button(config.PIN_BTN_PREV),
-            "next": Button(config.PIN_BTN_NEXT),
-            "select": Button(config.PIN_BTN_SELECT),
-            "spin": Button(config.PIN_BTN_SPIN),
+            BTN_PREV: Button(config.PIN_BTN_PREV),
+            BTN_NEXT: Button(config.PIN_BTN_NEXT),
+            BTN_SELECT: Button(config.PIN_BTN_SELECT),
+            BTN_SPIN: Button(config.PIN_BTN_SPIN),
         }
 
     def poll(self, now):
         """Lit les 4 boutons et retourne tous leurs evenements, ex: [("spin", "press")]."""
         out = []
         for name, button in self.buttons.items():
-            for ev in button.update(now):
-                out.append((name, ev))
+            for event in button.update(now):
+                out.append((name, event))
         return out
 
     def mute_held(self):
